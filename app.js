@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-  createUserWithEmailAndPassword, signOut
+  createUserWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 const firebaseConfig = {
@@ -35,6 +35,20 @@ function setMode(next) {
   authMessage("");
 }
 $("loginTab").addEventListener("click", () => setMode("login"));
+$("googleSignIn").addEventListener("click", async () => {
+  const button = $("googleSignIn");
+  button.disabled = true;
+  authMessage("Opening Google sign-in…", false);
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    await signInWithPopup(auth, provider);
+  } catch (error) {
+    authMessage(error.code ? error.code.replace("auth/", "").replaceAll("-", " ") : "Google sign-in failed");
+  } finally {
+    button.disabled = false;
+  }
+});
 $("signupTab").addEventListener("click", () => setMode("signup"));
 
 $("authForm").addEventListener("submit", async event => {
