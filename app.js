@@ -5,7 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD-placeholder-replace-with-your-project-web-api-key",
+  apiKey: "AIzaSyCn7GUkOaFO4l0x1zM5mwW4hFkW2ISxR10",
   authDomain: "shanpalia-apk-hub.firebaseapp.com",
   projectId: "shanpalia-apk-hub",
   storageBucket: "shanpalia-apk-hub.firebasestorage.app",
