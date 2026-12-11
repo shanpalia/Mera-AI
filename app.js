@@ -138,16 +138,38 @@ $("chatForm").addEventListener("submit", async event => {
   const content = $("prompt").value.trim();
   if (!content) return;
   $("send").disabled = true;
+  $("prompt").disabled = true;
   try {
     if (!currentConversation) await newConversation();
-    await api("/messages", { method: "POST", body: JSON.stringify({ conversation_id: currentConversation, role: "user", content }) });
     addMessage("user", content);
     $("prompt").value = "";
-    addMessage("assistant", "Your message has been saved securely. The Activepieces AI Agent connection is the next setup step; live AI replies are not enabled yet.");
-  } catch (error) {
-    alert(error.message);
+    const waiting = document.createElement("div");
+    waiting.className = "msg assistant";
+    waiting.dataset.waiting = "true";
+    const waitingAvatar = document.createElement("div");
+    waitingAvatar.className = "msg-avatar";
+    waitingAvatar.textContent = "M";
+    const waitingBubble = document.createElement("div");
+    waitingBubble.className = "bubble";
+    waitingBubble.textContent = "Mera AI soch raha hai…";
+    waiting.append(waitingAvatar, waitingBubble);
+    $("messages").append(waiting);
+    $("messages").scrollTop = $("messages").scrollHeight;
+    try {
+      const result = await api("/chat", {
+        method: "POST",
+        body: JSON.stringify({ conversation_id: currentConversation, message: content })
+      });
+      waiting.remove();
+      addMessage("assistant", result.reply);
+    } catch (error) {
+      waiting.remove();
+      addMessage("assistant", "Maaf kijiye, abhi jawab nahi mil paya: " + error.message);
+    }
   } finally {
     $("send").disabled = false;
+    $("prompt").disabled = false;
+    $("prompt").focus();
   }
 });
 document.querySelectorAll(".suggestion").forEach(button => button.addEventListener("click", () => {
