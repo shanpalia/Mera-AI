@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f4fbf8" />
+  <meta name="description" content="Mera AI — Your Personal AI Assistant" />
+  <title>Mera AI — Your Personal AI Assistant</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="authView" class="auth-wrap">
+    <section class="auth-card">
+      <div class="brand-mark">M</div>
+      <p class="eyebrow">BY PALIAAPK HUB</p>
+      <h1>Welcome to <span>Mera AI</span></h1>
+      <p class="muted">Your Personal AI Assistant</p>
+      <div class="auth-tabs">
+        <button id="loginTab" class="tab active" type="button">Login</button>
+        <button id="signupTab" class="tab" type="button">Create account</button>
+      </div>
+      <form id="authForm">
+        <label>Email address</label>
+        <input id="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+        <label>Password</label>
+        <input id="password" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="current-password" required />
+        <button id="authSubmit" class="primary wide" type="submit">Login</button>
+      </form>
+      <p id="authMessage" class="message" role="status"></p>
+      <p class="tiny">Secure sign-in powered by Firebase</p>
+    </section>
+  </div>
+
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="side-brand"><div class="brand-mark small">M</div><div><b>Mera AI</b><small>Your Personal AI</small></div></div>
+      <button id="newChat" class="new-chat">＋ New chat</button>
+      <p class="side-label">RECENT CHATS</p>
+      <div id="chatList" class="chat-list"></div>
+      <div class="side-bottom">
+        <div class="user-chip"><div class="avatar" id="avatar">U</div><div class="user-meta"><b id="userEmail">User</b><small id="userRole">User account</small></div></div>
+        <button id="logout" class="logout">Sign out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div class="mobile-brand">Mera AI</div><span id="rolePill" class="role-pill">USER</span></header>
+      <section class="chat-area">
+        <div id="welcome" class="welcome">
+          <div class="welcome-icon">✦</div>
+          <p class="eyebrow">YOUR PERSONAL AI ASSISTANT</p>
+          <h2>What can I help you with?</h2>
+          <p class="muted">Ask a question, explore an idea, or start something new.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Explain a difficult topic in simple Hindi">Explain something</button>
+            <button class="suggestion" data-prompt="Help me write a professional email">Write an email</button>
+            <button class="suggestion" data-prompt="Give me creative ideas for a project">Brainstorm ideas</button>
+          </div>
+        </div>
+        <div id="messages" class="messages"></div>
+      </section>
+      <form id="chatForm" class="composer-wrap">
+        <div class="composer">
+          <textarea id="prompt" rows="1" placeholder="Message Mera AI..." aria-label="Message Mera AI"></textarea>
+          <button id="send" class="send" type="submit" aria-label="Send message">↑</button>
+        </div>
+        <p class="disclaimer">Mera AI can make mistakes. Check important information.</p>
+      </form>
+      <footer>By PaliaAPK HUB <span>•</span> Developer by ShanPalia</footer>
+    </main>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

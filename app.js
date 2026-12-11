@@ -1,0 +1,166 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD-placeholder-replace-with-your-project-web-api-key",
+  authDomain: "shanpalia-apk-hub.firebaseapp.com",
+  projectId: "shanpalia-apk-hub",
+  storageBucket: "shanpalia-apk-hub.firebasestorage.app",
+  messagingSenderId: "270953807883",
+  appId: "1:270953807883:web:c900f4409938f16477870e",
+  measurementId: "G-7BMQEGPY8C"
+};
+const API = "https://mera-ai-memory-api.shanpalia786.workers.dev";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const $ = id => document.getElementById(id);
+let mode = "login";
+let currentConversation = null;
+let conversations = [];
+
+function authMessage(text, error = true) {
+  $("authMessage").textContent = text;
+  $("authMessage").style.color = error ? "#b34d43" : "#21855f";
+}
+function setMode(next) {
+  mode = next;
+  $("loginTab").classList.toggle("active", mode === "login");
+  $("signupTab").classList.toggle("active", mode === "signup");
+  $("authSubmit").textContent = mode === "login" ? "Login" : "Create account";
+  $("password").autocomplete = mode === "login" ? "current-password" : "new-password";
+  authMessage("");
+}
+$("loginTab").addEventListener("click", () => setMode("login"));
+$("signupTab").addEventListener("click", () => setMode("signup"));
+
+$("authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  $("authSubmit").disabled = true;
+  authMessage("Please wait…", false);
+  try {
+    if (mode === "login") await signInWithEmailAndPassword(auth, email, password);
+    else await createUserWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    authMessage(error.code ? error.code.replace("auth/", "").replaceAll("-", " ") : "Sign-in failed");
+  } finally {
+    $("authSubmit").disabled = false;
+  }
+});
+
+async function api(path, options = {}) {
+  const token = await auth.currentUser.getIdToken();
+  const response = await fetch(API + path, {
+    ...options,
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token, ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "API request failed (" + response.status + ")");
+  return data;
+}
+function showApp(user, role) {
+  $("authView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("userEmail").textContent = user.email || "Mera AI User";
+  $("avatar").textContent = (user.email || "U").charAt(0).toUpperCase();
+  $("userRole").textContent = role === "admin" ? "Administrator" : "User account";
+  $("rolePill").textContent = role.toUpperCase();
+}
+function addMessage(role, content) {
+  $("welcome").classList.add("hidden");
+  const row = document.createElement("div");
+  row.className = "msg " + (role === "user" ? "user" : "assistant");
+  const avatar = document.createElement("div");
+  avatar.className = "msg-avatar";
+  avatar.textContent = role === "user" ? "U" : "M";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = content;
+  row.append(avatar, bubble);
+  $("messages").append(row);
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+async function loadConversations() {
+  const data = await api("/conversations");
+  conversations = data.conversations || [];
+  $("chatList").replaceChildren();
+  conversations.forEach(item => {
+    const button = document.createElement("button");
+    button.className = "chat-item" + (item.id === currentConversation ? " active" : "");
+    button.textContent = item.title || "New Chat";
+    button.addEventListener("click", () => openConversation(item.id));
+    $("chatList").append(button);
+  });
+}
+async function newConversation() {
+  const data = await api("/conversations", {
+    method: "POST", body: JSON.stringify({ title: "New Chat" })
+  });
+  currentConversation = data.id;
+  $("messages").replaceChildren();
+  $("welcome").classList.remove("hidden");
+  await loadConversations();
+}
+async function openConversation(id) {
+  currentConversation = id;
+  $("messages").replaceChildren();
+  const data = await api("/messages?conversation_id=" + encodeURIComponent(id));
+  if (!data.messages?.length) $("welcome").classList.remove("hidden");
+  else {
+    $("welcome").classList.add("hidden");
+    data.messages.forEach(m => addMessage(m.role, m.content));
+  }
+  await loadConversations();
+}
+$("newChat").addEventListener("click", () => newConversation().catch(e => alert(e.message)));
+$("logout").addEventListener("click", () => signOut(auth));
+$("chatForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const content = $("prompt").value.trim();
+  if (!content) return;
+  $("send").disabled = true;
+  try {
+    if (!currentConversation) await newConversation();
+    await api("/messages", { method: "POST", body: JSON.stringify({ conversation_id: currentConversation, role: "user", content }) });
+    addMessage("user", content);
+    $("prompt").value = "";
+    addMessage("assistant", "Your message has been saved securely. The Activepieces AI Agent connection is the next setup step; live AI replies are not enabled yet.");
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    $("send").disabled = false;
+  }
+});
+document.querySelectorAll(".suggestion").forEach(button => button.addEventListener("click", () => {
+  $("prompt").value = button.dataset.prompt;
+  $("prompt").focus();
+}));
+$("prompt").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    $("chatForm").requestSubmit();
+  }
+});
+
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    $("appView").classList.add("hidden");
+    $("authView").classList.remove("hidden");
+    return;
+  }
+  try {
+    const me = await api("/me");
+    showApp(user, me.role || "user");
+    await loadConversations();
+    if (conversations.length) await openConversation(conversations[0].id);
+    else await newConversation();
+  } catch (error) {
+    await signOut(auth);
+    authMessage("Backend connection: " + error.message);
+  }
+});
