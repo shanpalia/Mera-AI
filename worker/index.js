@@ -89,6 +89,19 @@ export default {
         const userMessageId = id();
         await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(userMessageId,conversationId,uid,"user",message,new Date().toISOString()).run();
 
+        // Resolve identity questions deterministically so old chat history cannot override the user's preferred name.
+        const normalizedMessage = message.toLowerCase().replace(/[?？!.,।]/g, " ").replace(/\\s+/g, " ").trim();
+        const asksUserName = /(?:mera|my) naam kya|what(?:'s| is) my name|do you know my name|who am i|main kaun hoon/.test(normalizedMessage);
+        const asksAssistantName = /(?:tumhara|aapka|your) naam kya|what(?:'s| is) your name|who are you/.test(normalizedMessage);
+        if (asksUserName || asksAssistantName) {
+          const identityReply = asksUserName
+            ? "Aapka naam Shan Palia hai. Mera naam Mera AI hai."
+            : "Mera naam Mera AI hai. Main PaliaAPK HUB ka AI assistant hoon.";
+          const assistantMessageId = id();
+          await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",identityReply,new Date().toISOString()).run();
+          return json({reply:identityReply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
+        }
+
         const memoryContext = memories.results.length
           ? "Saved user memories:\n" + memories.results.map(row => "- " + row.memory).join("\n")
           : "No saved memories yet.";
