@@ -191,7 +191,7 @@ $("chatForm").addEventListener("submit", async event => {
   $("prompt").disabled = true;
   try {
     if (!currentConversation) await createConversationForMessage(content);
-    addMessage("user", content + (selectedAttachments.length ? "\\n\\nAttached: " + selectedAttachments.map(f=>f.name).join(", ") : ""));
+    addMessage("user", content + (selectedAttachments.length ? "\n\nAttached: " + selectedAttachments.map(f=>f.name).join(", ") : ""));
     $("prompt").value = "";
     const waiting = document.createElement("div");
     waiting.className = "msg assistant";
