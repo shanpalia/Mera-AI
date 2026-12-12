@@ -376,3 +376,23 @@
 .plugin-connect{border:1px solid #d8e7de;border-radius:10px;background:#fff;color:#176e4f;padding:9px 13px;font-size:12px;font-weight:700;white-space:nowrap}
 .plugin-connect:hover{background:#edf7f1}
 @media(max-width:700px){.voice-button{width:35px;height:35px;flex-basis:35px}}
+
+
+/* Mera AI app connector directory */
+.plugin-directory-intro{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px 0 14px}
+.plugin-directory-intro .muted{margin:0;max-width:55%;font-size:12px;line-height:1.5}
+.plugin-directory-intro input{width:min(45%,240px);padding:10px 12px;border:1px solid #dce9e2;border-radius:11px;background:#fbfdfc;font-size:12px}
+.plugin-categories{display:flex;gap:7px;overflow-x:auto;padding:2px 0 13px;scrollbar-width:thin}
+.plugin-category{flex:0 0 auto;padding:8px 12px;border:1px solid #e0ebe4;border-radius:20px;background:#fff;color:#64766c;font-size:11px}
+.plugin-category.active{background:#e5f5ec;border-color:#bfe2ce;color:#176e4f;font-weight:750}
+.plugin-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.directory-card{display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border:1px solid #e2eee7;border-radius:14px;background:#fbfefc}
+.directory-app-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;font-size:15px;font-weight:800;background:#edf4ef;color:#315b46}
+.github-icon{background:#252a31;color:white}.drive-icon{background:#e6f3eb;color:#16865c}.gmail-icon{background:#fff0ee;color:#c34f43}.calendar-icon{background:#eaf1fc;color:#4774b8}.dropbox-icon{background:#eaf2ff;color:#2868c7}.onedrive-icon{background:#e9f2ff;color:#2876c7}.notion-icon{background:#f0f0ef;color:#202321}.slack-icon{background:#f4edfa;color:#7650a0}.canva-icon{background:#e7f6f8;color:#168ba0}.telegram-icon{background:#e6f5fc;color:#1689bd}.search-icon{background:#e8f5ed;color:#167451}
+.directory-app-info{display:grid;gap:3px;flex:1;min-width:0}
+.directory-app-info b{font-size:12px;color:#263b31}
+.directory-app-info small{font-size:10px;color:#74867b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.directory-app-info span{font-size:9px;color:#a17a45}
+.directory-card .plugin-connect{padding:7px 9px;font-size:10px}
+.directory-card .switch{transform:scale(.88);transform-origin:right center}
+@media(max-width:620px){.plugin-directory{grid-template-columns:1fr}.plugin-directory-intro{align-items:stretch;flex-direction:column}.plugin-directory-intro .muted,.plugin-directory-intro input{width:100%;max-width:none}}
