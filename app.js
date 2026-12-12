@@ -757,6 +757,31 @@ async function processBackgroundAttachment(file, onStatus = () => {}) {
     whiteContext.fillRect(0, 0, whiteCanvas.width, whiteCanvas.height);
     whiteContext.drawImage(cutoutBitmap, 0, 0);
     cutoutBitmap.close();
+
+    // Gentle, non-generative unsharp mask: improves edge clarity without
+    // redrawing facial features, changing pose, or inventing texture.
+    // Keep it bounded on large photos to avoid excessive memory/CPU on mobiles.
+    if (whiteCanvas.width * whiteCanvas.height <= 5_000_000) {
+      const frame = whiteContext.getImageData(0, 0, whiteCanvas.width, whiteCanvas.height);
+      const src = frame.data;
+      const out = new Uint8ClampedArray(src);
+      const w = whiteCanvas.width;
+      const h = whiteCanvas.height;
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const p = (y * w + x) * 4;
+          for (let channel = 0; channel < 3; channel++) {
+            const blur = (
+              src[p - 4 + channel] + src[p + 4 + channel] +
+              src[p - w * 4 + channel] + src[p + w * 4 + channel]
+            ) * 0.25;
+            out[p + channel] = Math.max(0, Math.min(255, src[p + channel] + (src[p + channel] - blur) * 0.28));
+          }
+        }
+      }
+      frame.data.set(out);
+      whiteContext.putImageData(frame, 0, 0);
+    }
     const resultBlob = await new Promise(resolve => whiteCanvas.toBlob(resolve, "image/png"));
     if (!resultBlob) throw new Error("White background PNG nahi ban payi.");
     onStatus("Finishing high-quality PNG…");
