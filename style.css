@@ -448,3 +448,12 @@
   .mobile-menu-button{display:none}
   .sidebar{transform:none!important}
 }
+
+.history-heading{display:grid;gap:7px}
+.history-heading .side-label{margin:17px 8px 0}
+#chatSearch{width:100%;padding:9px 11px;border:1px solid #e0eae4;border-radius:10px;background:#fff;font-size:11px;color:#34483d}
+.message-actions{opacity:1;flex-wrap:wrap}
+.message-actions button{border:0;background:transparent;color:#829188;font-size:11px;padding:5px 7px;border-radius:7px}
+.message-actions button:hover{background:#eaf4ee;color:#176e4f}
+.message-actions .regenerate-message{color:#176e4f}
+@media(max-width:700px){.history-heading{display:none}.app.sidebar-open .history-heading{display:grid}}
