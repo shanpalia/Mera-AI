@@ -43,8 +43,19 @@
   <div id="appView" class="app hidden">
     <aside class="sidebar">
       <div class="side-brand"><div class="brand-mark small"><svg class="mera-logo" viewBox="0 0 48 48" role="img" aria-label="Mera AI"><defs><linearGradient id="meraLogoGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#42d6a0"/><stop offset="1" stop-color="#086347"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="15" fill="url(#meraLogoGradient)"/><path d="M10 34V14h5l9 11 9-11h5v20h-6V23l-8 10-8-10v11z" fill="white"/><path d="M37 7l1.5 3.5L42 12l-3.5 1.5L37 17l-1.5-3.5L32 12l3.5-1.5z" fill="#d5fff0"/></svg></div><div><b>Mera AI</b><small>Your Personal AI</small></div></div>
-      <button id="newChat" class="new-chat">＋ New chat</button>
-      <button id="openMemories" class="new-chat memory-nav hidden" hidden>✧ Memory Manager</button>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button id="newChat" class="nav-action active"><span class="nav-icon">＋</span><span>New chat</span></button>
+        <button id="libraryButton" class="nav-action"><span class="nav-icon">▤</span><span>Library</span></button>
+        <button id="pluginsButton" class="nav-action"><span class="nav-icon">▦</span><span>Plugins</span></button>
+        <div class="more-wrap">
+          <button id="moreButton" class="nav-action"><span class="nav-icon">•••</span><span>More</span><span class="nav-chevron">⌄</span></button>
+          <div id="moreMenu" class="more-menu hidden">
+            <button id="openMemories" class="more-menu-item memory-nav hidden" hidden>✧ Memory Manager</button>
+            <button id="aboutButton" class="more-menu-item">ⓘ About Mera AI</button>
+          </div>
+        </div>
+      </nav>
+      <p class="side-label">RECENT CHATS</p>
       <p class="side-label">RECENT CHATS</p>
       <div id="chatList" class="chat-list"></div>
       <div class="side-bottom">
