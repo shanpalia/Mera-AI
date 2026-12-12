@@ -298,7 +298,47 @@ function renderAttachments() {
     tray.append(chip);
   });
 }
-$("attachButton").addEventListener("click", () => $("fileInput").click());
+$("attachButton").addEventListener("click", event => {
+  event.stopPropagation();
+  $("attachMenu").classList.toggle("hidden");
+});
+$("pickPhoto").addEventListener("click", () => { $("attachMenu").classList.add("hidden"); $("photoInput").click(); });
+$("pickVideo").addEventListener("click", () => {
+  $("attachMenu").classList.add("hidden");
+  $("videoInput").click();
+});
+$("pickFile").addEventListener("click", () => { $("attachMenu").classList.add("hidden"); $("fileInput").click(); });
+document.addEventListener("click", event => {
+  if (!$("attachMenu").contains(event.target) && !$("attachButton").contains(event.target)) $("attachMenu").classList.add("hidden");
+});
+$("photoInput").addEventListener("change", event => handlePickedFiles(event, "photo"));
+$("fileInput").addEventListener("change", event => handlePickedFiles(event, "file"));
+$("videoInput").addEventListener("change", event => {
+  const files = [...event.target.files];
+  if (files.length) alert("Video option ready hai, lekin Mera AI ka current AI model abhi video ko dekhkar analyze nahi kar sakta. Video analysis feature abhi supported nahi hai.");
+  event.target.value = "";
+});
+async function handlePickedFiles(event, kind) {
+  const files = [...event.target.files];
+  for (const file of files) {
+    const image = file.type.startsWith("image/");
+    const textFile = /^(text\/|application\/json)/i.test(file.type) || /\.(txt|md|csv,json|pdf)$/i.test(file.name);
+    if (kind === "photo" && !image) { alert("Please choose an image file."); continue; }
+    if (kind === "file" && !textFile) { alert("Abhi TXT, MD, CSV aur JSON files supported hain. PDF support abhi nahi hai."); continue; }
+    if (!image && !textFile) { alert("Unsupported file type."); continue; }
+    if (file.size > (image ? 3 : 1) * 1024 * 1024) { alert(file.name + " file size limit se badi hai."); continue; }
+    if (selectedAttachments.length >= 4) { alert("Ek message mein maximum 4 files attach kar sakte hain."); break; }
+    if (image) {
+      const dataUrl = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+      selectedAttachments.push({name:file.name,type:file.type,size:file.size,data:dataUrl,preview:dataUrl});
+    } else {
+      const text = await file.text();
+      selectedAttachments.push({name:file.name,type:file.type,size:file.size,text,preview:""});
+    }
+  }
+  renderAttachments();
+  event.target.value = "";
+}
 $("fileInput").addEventListener("change", async event => {
   const files = [...event.target.files];
   for (const file of files) {
