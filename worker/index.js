@@ -114,6 +114,18 @@ async function decryptGitHubToken(value, secret) {
 }
 
 const id = () => crypto.randomUUID();
+async function saveChatImage(env, userId, conversationId, messageId, base64, mimeType) {
+  if (!env.IMAGES) throw new Error("Image storage is not configured");
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS message_images (message_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, conversation_id TEXT NOT NULL, object_key TEXT NOT NULL, mime_type TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+  const key = userId + "/" + conversationId + "/" + messageId + ".png";
+  await env.IMAGES.put(key, bytes, {httpMetadata:{contentType:mimeType || "image/png"}});
+  await env.DB.prepare("INSERT OR REPLACE INTO message_images (message_id,user_id,conversation_id,object_key,mime_type,created_at) VALUES (?,?,?,?,?,?)").bind(messageId,userId,conversationId,key,mimeType || "image/png",new Date().toISOString()).run();
+  return messageId;
+}
+
 
 export default {
   async fetch(request, env) {
@@ -385,6 +397,7 @@ export default {
             const assistantMessageId = id();
             const imageReply = "आपकी image तैयार है। नीचे से इसे खोलें या डाउनलोड करें।";
             await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",imageReply,new Date().toISOString()).run();
+            await saveChatImage(env,uid,conversationId,assistantMessageId,imageResult,"image/png");
             return json({reply:imageReply,image_data:imageResult,image_mime:"image/png",user_message_id:userMessageId,assistant_message_id:assistantMessageId});
           } catch (error) {
             console.error("Image generation error",error);
@@ -419,6 +432,7 @@ export default {
             const assistantMessageId = id();
             const editReply = "आपकी edited image तैयार है।";
             await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",editReply,new Date().toISOString()).run();
+            await saveChatImage(env,uid,conversationId,assistantMessageId,imageResult,"image/png");
             return json({reply:editReply,image_data:imageResult,image_mime:"image/png",user_message_id:userMessageId,assistant_message_id:assistantMessageId});
           } catch (error) {
             console.error("Image edit error",error);
@@ -493,12 +507,24 @@ export default {
         return json({updated:true,conversation_id:target.conversation_id});
       }
 
+      if (path === "/image" && request.method === "GET") {
+        const messageId = url.searchParams.get("id") || "";
+        if (!messageId || !env.IMAGES) return json({error:"Image not found"},404);
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS message_images (message_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, conversation_id TEXT NOT NULL, object_key TEXT NOT NULL, mime_type TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+        const record = await env.DB.prepare("SELECT object_key,mime_type FROM message_images WHERE message_id=? AND user_id=?").bind(messageId,uid).first();
+        if (!record) return json({error:"Image not found"},404);
+        const object = await env.IMAGES.get(record.object_key);
+        if (!object) return json({error:"Image file not found"},404);
+        return new Response(object.body,{headers:{"Content-Type":record.mime_type,"Cache-Control":"private, max-age=3600","Access-Control-Allow-Origin":"*"}});
+      }
+
       if (path === "/messages" && request.method === "GET") {
         const conversationId = url.searchParams.get("conversation_id");
         if (!conversationId) return json({error:"conversation_id required"},400);
         const owns = await env.DB.prepare("SELECT id FROM conversations WHERE id=? AND user_id=?").bind(conversationId,uid).first();
         if (!owns) return json({error:"Conversation not found"},404);
-        const result = await env.DB.prepare("SELECT id,role,content,created_at FROM messages WHERE user_id=? AND conversation_id=? ORDER BY created_at ASC").bind(uid,conversationId).all();
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS message_images (message_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, conversation_id TEXT NOT NULL, object_key TEXT NOT NULL, mime_type TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+        const result = await env.DB.prepare("SELECT m.id,m.role,m.content,m.created_at,mi.message_id AS image_id FROM messages m LEFT JOIN message_images mi ON mi.message_id=m.id AND mi.user_id=m.user_id WHERE m.user_id=? AND m.conversation_id=? ORDER BY m.created_at ASC").bind(uid,conversationId).all();
         return json({messages:result.results});
       }
 
