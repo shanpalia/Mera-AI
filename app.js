@@ -212,7 +212,8 @@ $("chatForm").addEventListener("submit", async event => {
         body: JSON.stringify({ conversation_id: currentConversation, message: content, attachments: await prepareAttachments() })
       });
       waiting.remove();
-      addMessage("assistant", result.reply);\n      clearAttachments();
+      addMessage("assistant", result.reply);
+      clearAttachments();
     } catch (error) {
       waiting.remove();
       addMessage("assistant", "Maaf kijiye, abhi jawab nahi mil paya: " + error.message);
@@ -268,7 +269,7 @@ $("fileInput").addEventListener("change", async event => {
   const files = [...event.target.files];
   for (const file of files) {
     const image = file.type.startsWith("image/");
-    const textFile = /^(text\\/|application\\/json)/i.test(file.type) || /\\.(txt|md|csv|json)$/i.test(file.name);
+    const textFile = /^(text\/|application\/json)/i.test(file.type) || /\.(txt|md|csv|json)$/i.test(file.name);
     if (!image && !textFile) { alert("Abhi image, TXT, MD, CSV aur JSON files supported hain."); continue; }
     if (file.size > (image ? 3 : 1) * 1024 * 1024) { alert(file.name + " file size limit se badi hai."); continue; }
     if (selectedAttachments.length >= 4) { alert("Ek message mein maximum 4 files attach kar sakte hain."); break; }
