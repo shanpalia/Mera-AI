@@ -169,7 +169,25 @@ async function openConversation(id) {
 $("newChat").addEventListener("click", () => {
   resetChatView();
   clearAttachments();
+  $("moreMenu").classList.add("hidden");
   $("prompt").focus();
+});
+$("libraryButton").addEventListener("click", () => {
+  alert("Library feature abhi Mera AI mein available nahi hai. Iske liye file storage aur library screen banana baaki hai.");
+});
+$("pluginsButton").addEventListener("click", () => {
+  alert("Plugins section abhi taiyar nahi hai. Connected plugins add hone par yahan dikhaye jayenge.");
+});
+$("moreButton").addEventListener("click", event => {
+  event.stopPropagation();
+  $("moreMenu").classList.toggle("hidden");
+});
+$("aboutButton").addEventListener("click", () => {
+  $("moreMenu").classList.add("hidden");
+  alert("Mera AI — Your Personal AI Assistant\\nBy PaliaAPK HUB\\nDeveloper: Shan Palia");
+});
+document.addEventListener("click", event => {
+  if (!$("moreMenu").contains(event.target) && !$("moreButton").contains(event.target)) $("moreMenu").classList.add("hidden");
 });
 $("logout").addEventListener("click", () => signOut(auth));
 $("chatForm").addEventListener("submit", async event => {
