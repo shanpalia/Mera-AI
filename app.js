@@ -695,11 +695,24 @@ async function processBackgroundAttachment(file, onStatus = () => {}) {
   }
   bitmap.close();
   onStatus("Removing background with high-quality AI…");
-  const resultBlob = await removeBackground(sourceBlob, {
+  const transparentBlob = await removeBackground(sourceBlob, {
     model: "isnet_fp16",
     output: { format: "image/png", quality: 1 }
   });
-  onStatus("Finishing PNG…");
+  onStatus("Adding clean white background…");
+  // Composite the cut-out onto pure white so the result is visibly white, not a dark transparency checker.
+  const cutoutBitmap = await createImageBitmap(transparentBlob);
+  const whiteCanvas = document.createElement("canvas");
+  whiteCanvas.width = cutoutBitmap.width;
+  whiteCanvas.height = cutoutBitmap.height;
+  const whiteContext = whiteCanvas.getContext("2d", {alpha:false});
+  whiteContext.fillStyle = "#ffffff";
+  whiteContext.fillRect(0, 0, whiteCanvas.width, whiteCanvas.height);
+  whiteContext.drawImage(cutoutBitmap, 0, 0);
+  cutoutBitmap.close();
+  const resultBlob = await new Promise(resolve => whiteCanvas.toBlob(resolve, "image/png"));
+  if (!resultBlob) throw new Error("White background PNG nahi ban payi.");
+  onStatus("Finishing high-quality PNG…");
   const dataUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
