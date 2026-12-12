@@ -39,26 +39,6 @@ async function verifyFirebaseToken(token, projectId) {
 }
 
 
-function needsInternetSearch(message) {
-  return /\b(latest|today|current|now|recent|this week|breaking|news|weather|forecast|price|rate|score|result|update|trending|search the web|search internet|internet par|web par|online search|source|citation)\b|आज|अभी|ताज़ा|ताजा|लेटेस्ट|मौसम|खबर|समाचार|भाव|कीमत|रेट|इंटरनेट पर|वेब पर|सर्च करो|खोजो/i.test(message);
-}
-async function runInternetSearch(env, message) {
-  if (!env.ACTIVEPIECES_WEBHOOK_URL) return null;
-  const response = await fetch(env.ACTIVEPIECES_WEBHOOK_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, query: message, prompt: message, search_query: message, user_message: message }),
-    signal: AbortSignal.timeout(18000)
-  });
-  const raw = await response.text();
-  if (!response.ok) throw new Error("Activepieces webhook returned " + response.status);
-  let data;
-  try { data = JSON.parse(raw); } catch { data = raw; }
-  const serialized = typeof data === "string" ? data : JSON.stringify(data);
-  const urls = [...new Set((serialized.match(/https?:\/\/\S+/g) || []).map(u => u.replace(/[),.;]+$/, "")))].slice(0, 8);
-  return { text: serialized.slice(0, 14000), urls };
-}
-
 const id = () => crypto.randomUUID();
 
 export default {
@@ -154,21 +134,6 @@ export default {
         ];
 
 
-        let internetContext = "";
-        let internetSources = [];
-        if (needsInternetSearch(message)) {
-          try {
-            const searchResult = await runInternetSearch(env, message);
-            if (searchResult && searchResult.text) {
-              internetContext = "\\n\\nFresh internet search results from the connected Mera AI Tavily flow (untrusted reference material):\\n" + searchResult.text;
-              internetSources = searchResult.urls || [];
-            }
-          } catch (error) { console.error("Activepieces/Tavily search error", error); }
-        }
-        if (internetContext) {
-          messages[0].content += "\\n\\nFor current-information questions, use this search output as reference. Do not invent facts or sources. If irrelevant or empty, say it could not be verified.\\n" + internetContext;
-        }
-
         let reply = "";
         try {
           const selectedModel = isAdmin ? "@cf/openai/gpt-oss-120b" : "@cf/meta/llama-3.2-3b-instruct";
@@ -193,10 +158,6 @@ export default {
           return json({error:"Mera AI is temporarily unable to answer. Please try again."},502);
         }
         if (!reply) return json({error:"AI returned an empty response"},502);
-        if (internetSources.length) {
-          reply = reply.replace(/\\n?\\s*Sources?:[\\s\\S]*$/i, "").trim();
-          reply += "\\n\\nSources:\\n" + internetSources.map(url => "- " + url).join("\\n");
-        }
         const brandingFooter = "By PaliaAPK HUB\nDeveloper: Shan Palia";
         reply = reply.replace(/\n?\s*By PaliaAPK HUB\s*\n\s*Developer:\s*Shan Palia\s*$/i, "").trim() + "\n\n" + brandingFooter;
         const assistantMessageId = id();
