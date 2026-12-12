@@ -106,14 +106,20 @@ function escapeMessageHTML(value) {
   return value.replace(/[&<>"\x27]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\x27":"&#39;"}[ch]));
 }
 function formatAssistantMessage(value) {
-  const safe = escapeMessageHTML(value);
-  return safe.split(/\n{2,}/).map(part => {
+  const codeBlocks = [];
+  let safe = escapeMessageHTML(value).replace(/```([a-z0-9_-]*)\n([\s\S]*?)```/gi, (_, language, code) => {
+    codeBlocks.push("<pre><code>" + code.trimEnd() + "</code></pre>");
+    return "\n@@MERACODE" + (codeBlocks.length - 1) + "@@\n";
+  });
+  safe = safe.split(/\n{2,}/).map(part => {
     const block = part.trim();
     if (!block) return "";
+    if (/^@@MERACODE\d+@@$/.test(block)) return block;
     if (/^(?:[-*] ).+(?:\n[-*] .+)*$/.test(block)) return "<ul>" + block.split("\n").map(line => "<li>" + line.replace(/^[-*] /,"") + "</li>").join("") + "</ul>";
     if (/^\d+\. .+(?:\n\d+\. .+)*$/.test(block)) return "<ol>" + block.split("\n").map(line => "<li>" + line.replace(/^\d+\. /,"") + "</li>").join("") + "</ol>";
     return "<p>" + block.replace(/\n/g,"<br>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>") + "</p>";
   }).join("");
+  return safe.replace(/@@MERACODE(\d+)@@/g, (_, index) => codeBlocks[Number(index)]);
 }
 function addMessage(role, content, messageId = null) {
   $("welcome").classList.add("hidden");
