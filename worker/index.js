@@ -359,6 +359,33 @@ export default {
         return json({error:"Free background removal ab attachment ke Remove BG button se aapke browser mein chalega. Pehle image chip par Remove BG dabayein, phir PNG bhejein."},400);
       }
 
+        const asksForImageGeneration = imageAttachments.length === 0 && /\\b(generate|create|make|draw|design)\\s+(an?\\s+)?(image|picture|photo|illustration|poster|logo|wallpaper)\\b|\\b(image|picture|photo|poster|logo|wallpaper)\\s+(generate|create|banao|banaye|bana do)\\b|इमेज\\s*(बनाओ|बनाएं|बना दो|जनरेट)|तस्वीर\\s*(बनाओ|बनाएं|बना दो)|पोस्टर\\s*(बनाओ|बनाएं|बना दो)|लोगो\\s*(बनाओ|बनाएं|बना दो)/i.test(message);
+        if (asksForImageGeneration) {
+          try {
+            const promptText = message.replace(/^(please\\s+)?(generate|create|make|draw|design)\\s+(an?\\s+)?(image|picture|photo|illustration|poster|logo|wallpaper)\\s*(of|for|showing)?\\s*/i, "").trim() || message;
+            const generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+              prompt: promptText + ". Create a polished, high-quality image. Do not add text unless the user explicitly requests text.",
+              width: 1024,
+              height: 1024
+            });
+            let imageResult = generated?.image ?? generated?.result?.image ?? generated?.output?.image ?? null;
+            if (imageResult instanceof Uint8Array) {
+              let binary = "";
+              for (let offset=0; offset<imageResult.length; offset+=0x8000) binary += String.fromCharCode(...imageResult.subarray(offset,offset+0x8000));
+              imageResult = btoa(binary);
+            }
+            if (typeof imageResult !== "string" || !imageResult.length) throw new Error("Image model returned no image data");
+            if (imageResult.startsWith("data:")) imageResult = imageResult.split(",")[1];
+            const assistantMessageId = id();
+            const imageReply = "आपकी image तैयार है। नीचे से इसे खोलें या डाउनलोड करें।";
+            await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",imageReply,new Date().toISOString()).run();
+            return json({reply:imageReply,image_data:imageResult,image_mime:"image/png",user_message_id:userMessageId,assistant_message_id:assistantMessageId});
+          } catch (error) {
+            console.error("Image generation error",error);
+            return json({error:"Image generate नहीं हो पाई: " + String(error?.message || error).slice(0,240)},502);
+          }
+        }
+
         const wantsImageEdit = imageAttachments.length > 0 && /\b(edit|change|replace|remove|erase|make|turn|set|enhance|retouch|redesign|background|white background|remove background)\b|बैकग्राउंड|पृष्ठभूमि|सफेद कर|व्हाइट कर|हटा दो|हटा दें|बदल दो|बदल दें|बदलकर|एन्हांस|सुधार दो|सुधारें|सुंदर बना|रंग बदल|चेहरा साफ|धुंधलापन हट|crop|काट दो/i.test(message);
         if (wantsImageEdit) {
           try {
