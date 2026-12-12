@@ -363,10 +363,16 @@ export default {
         if (asksForImageGeneration) {
           try {
             const promptText = message.replace(/^(please\s+)?(generate|create|make|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo|wallpaper)\s*(of|for|showing)?\s*/i, "").trim() || message;
+            const generationForm = new FormData();
+            generationForm.append("prompt", promptText + ". Create a polished, high-quality image. Do not add text unless the user explicitly requests text.");
+            generationForm.append("width", "1024");
+            generationForm.append("height", "1024");
+            const generationRequest = new Response(generationForm);
             const generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
-              prompt: promptText + ". Create a polished, high-quality image. Do not add text unless the user explicitly requests text.",
-              width: 1024,
-              height: 1024
+              multipart: {
+                body: generationRequest.body,
+                contentType: generationRequest.headers.get("content-type")
+              }
             });
             let imageResult = generated?.image ?? generated?.result?.image ?? generated?.output?.image ?? null;
             if (imageResult instanceof Uint8Array) {
