@@ -722,15 +722,6 @@ function renderAttachments() {
     }
     const name = document.createElement("span");
     name.textContent = file.name;
-    if (file.type.startsWith("image/")) {
-      const bgButton = document.createElement("button");
-      bgButton.type = "button";
-      bgButton.className = "text-button";
-      bgButton.textContent = file.backgroundRemoved ? "PNG ready" : "Remove BG";
-      bgButton.disabled = Boolean(file.processingBackground || file.backgroundRemoved);
-      bgButton.addEventListener("click", () => removeImageBackground(index, bgButton));
-      chip.append(bgButton);
-    }
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "×";
