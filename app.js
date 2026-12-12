@@ -89,7 +89,8 @@ function showApp(user, role) {
   $("authView").classList.add("hidden");
   $("authView").classList.remove("login-gate");
   $("appView").classList.remove("hidden");
-  $("userEmail").textContent = maskEmail(user.email);\n  $("userEmail").title = user.email || "";
+  $("userEmail").textContent = maskEmail(user.email);
+  $("userEmail").title = user.email || "";
   $("avatar").textContent = (user.email || "U").charAt(0).toUpperCase();
   $("userRole").textContent = role === "admin" ? "Administrator" : "User account";
   $("rolePill").textContent = role.toUpperCase();
@@ -178,11 +179,21 @@ $("newChat").addEventListener("click", () => {
   $("moreMenu").classList.add("hidden");
   $("prompt").focus();
 });
-$("libraryButton").addEventListener("click", () => {
-  alert("Library feature abhi Mera AI mein available nahi hai. Iske liye file storage aur library screen banana baaki hai.");
+$("libraryButton").addEventListener("click", async () => {
+  $("libraryModal").classList.remove("hidden");
+  await renderLibrary();
 });
-$("pluginsButton").addEventListener("click", () => {
-  alert("Plugins section abhi taiyar nahi hai. Connected plugins add hone par yahan dikhaye jayenge.");
+$("pluginsButton").addEventListener("click", () => $("pluginsModal").classList.remove("hidden"));
+$("closeLibrary").addEventListener("click", () => $("libraryModal").classList.add("hidden"));
+$("closePlugins").addEventListener("click", () => $("pluginsModal").classList.add("hidden"));
+$("libraryModal").addEventListener("click", event => { if(event.target === $("libraryModal")) $("libraryModal").classList.add("hidden"); });
+$("pluginsModal").addEventListener("click", event => { if(event.target === $("pluginsModal")) $("pluginsModal").classList.add("hidden"); });
+const webSearchEnabled = () => localStorage.getItem("mera_ai_web_search") === "true";
+$("webSearchToggle").checked = webSearchEnabled();
+$("webSearchStatus").textContent = webSearchEnabled() ? "Enabled" : "Off";
+$("webSearchToggle").addEventListener("change", event => {
+  localStorage.setItem("mera_ai_web_search", String(event.target.checked));
+  $("webSearchStatus").textContent = event.target.checked ? "Enabled" : "Off";
 });
 $("moreButton").addEventListener("click", event => {
   event.stopPropagation();
@@ -465,7 +476,8 @@ onAuthStateChanged(auth, async user => {
     $("authView").classList.add("hidden");
     $("authView").classList.remove("login-gate");
     $("appView").classList.remove("hidden");
-    $("userEmail").textContent = "Guest";\n    $("userEmail").title = "";
+    $("userEmail").textContent = "Guest";
+    $("userEmail").title = "";
     $("avatar").textContent = "G";
     $("userRole").textContent = "Login to save chats";
     $("rolePill").textContent = "GUEST";
