@@ -683,3 +683,24 @@ html,body{height:100%;background:#fff;color:#252525}
 }
 .image-viewer-hint{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#fff;font-size:12px;opacity:.8}
 @media(prefers-reduced-motion:reduce){.msg .bubble .assistant-result-image.result-image-arrive{animation:none}}
+
+
+/* White image preview surface and hand cursor (no zoom/search cursor). */
+.msg .bubble .assistant-result-image,
+.msg.user .bubble .user-message-image{
+  cursor:pointer!important;
+}
+.image-viewer-modal{
+  background:rgba(255,255,255,.96)!important;
+  backdrop-filter:blur(5px);
+}
+.image-viewer-full{
+  background:#fff!important;
+  cursor:pointer!important;
+  box-shadow:0 12px 42px rgba(0,0,0,.16)!important;
+}
+.image-viewer-close{
+  background:#242424!important;
+  color:#fff!important;
+}
+.image-viewer-hint{color:#444!important}
