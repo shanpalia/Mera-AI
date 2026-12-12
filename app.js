@@ -136,6 +136,24 @@ function addMessage(role, content) {
     }
   });
   actions.append(copy);
+  if (role === "user") {
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Edit";
+    edit.addEventListener("click", () => { $("prompt").value = content; $("prompt").focus(); });
+    actions.append(edit);
+  } else {
+    const regenerate = document.createElement("button");
+    regenerate.type = "button";
+    regenerate.className = "regenerate-message";
+    regenerate.textContent = "Regenerate";
+    regenerate.addEventListener("click", () => {
+      const prompts = Array.from($("messages").querySelectorAll(".msg.user .bubble"));
+      const lastPrompt = prompts.length ? prompts[prompts.length - 1].textContent : "";
+      if (lastPrompt.trim()) { $("prompt").value = lastPrompt; $("chatForm").requestSubmit(); }
+    });
+    actions.append(regenerate);
+  }
   messageBody.append(bubble, actions);
   row.append(avatar, messageBody);
   $("messages").append(row);
