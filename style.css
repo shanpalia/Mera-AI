@@ -478,3 +478,33 @@
 .github-device-code strong{font-size:26px;letter-spacing:4px;font-family:ui-monospace,monospace;color:#173e2b}
 .github-connect-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}
 .github-connect-actions button{min-height:40px}
+
+
+/* New Mera AI robot mascot */
+.brand-mark,
+.brand-mark.small,
+.side-brand .brand-mark.small {
+  background:#fff;
+  border:1px solid #e7edf0;
+  box-shadow:0 5px 16px #152b3512;
+  padding:3px;
+}
+.brand-mark .mera-logo {
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:contain;
+  filter:none;
+}
+.welcome-icon {
+  background:#fff;
+  border:1px solid #e7edf0;
+  padding:4px;
+  overflow:hidden;
+}
+.welcome-icon img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
