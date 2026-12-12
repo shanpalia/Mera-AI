@@ -359,10 +359,10 @@ export default {
         return json({error:"Free background removal ab attachment ke Remove BG button se aapke browser mein chalega. Pehle image chip par Remove BG dabayein, phir PNG bhejein."},400);
       }
 
-        const asksForImageGeneration = imageAttachments.length === 0 && /\\b(generate|create|make|draw|design)\\s+(an?\\s+)?(image|picture|photo|illustration|poster|logo|wallpaper)\\b|\\b(image|picture|photo|poster|logo|wallpaper)\\s+(generate|create|banao|banaye|bana do)\\b|इमेज\\s*(बनाओ|बनाएं|बना दो|जनरेट)|तस्वीर\\s*(बनाओ|बनाएं|बना दो)|पोस्टर\\s*(बनाओ|बनाएं|बना दो)|लोगो\\s*(बनाओ|बनाएं|बना दो)/i.test(message);
+        const asksForImageGeneration = imageAttachments.length === 0 && /\b(generate|create|make|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo|wallpaper)\b|\b(image|picture|photo|poster|logo|wallpaper)\s+(generate|create|banao|banaye|bana do)\b|इमेज\s*(बनाओ|बनाएं|बना दो|जनरेट)|तस्वीर\s*(बनाओ|बनाएं|बना दो)|पोस्टर\s*(बनाओ|बनाएं|बना दो)|लोगो\s*(बनाओ|बनाएं|बना दो)/i.test(message);
         if (asksForImageGeneration) {
           try {
-            const promptText = message.replace(/^(please\\s+)?(generate|create|make|draw|design)\\s+(an?\\s+)?(image|picture|photo|illustration|poster|logo|wallpaper)\\s*(of|for|showing)?\\s*/i, "").trim() || message;
+            const promptText = message.replace(/^(please\s+)?(generate|create|make|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo|wallpaper)\s*(of|for|showing)?\s*/i, "").trim() || message;
             const generated = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
               prompt: promptText + ". Create a polished, high-quality image. Do not add text unless the user explicitly requests text.",
               width: 1024,
