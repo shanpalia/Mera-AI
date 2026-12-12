@@ -469,3 +469,12 @@
 .regenerate-message:disabled{opacity:.5;cursor:wait}
 #chatSearch{display:block}
 @media(max-width:700px){#chatSearch{display:none}.app.sidebar-open #chatSearch{display:block}}
+
+.github-connect-panel{max-width:560px}
+.github-device-area{margin:16px 0;padding:16px;border:1px solid #dce9df;border-radius:14px;background:#f7fbf8}
+.github-device-area p{margin:8px 0;color:#4b6255}
+.github-device-area a{color:#18734d;font-weight:650}
+.github-device-code{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:10px 0;background:#fff;border:1px dashed #9dbba7;border-radius:10px}
+.github-device-code strong{font-size:26px;letter-spacing:4px;font-family:ui-monospace,monospace;color:#173e2b}
+.github-connect-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.github-connect-actions button{min-height:40px}
