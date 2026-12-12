@@ -181,6 +181,23 @@ export default {
         await env.DB.prepare("INSERT INTO memories (id,user_id,memory,created_at,updated_at) VALUES (?,?,?,?,?)").bind(memoryId,uid,memory,now,now).run();
         return json({id:memoryId,saved:true});
       }
+      if (path === "/memories" && request.method === "PATCH") {
+        const body = await request.json();
+        const memoryId = String(body.id || "");
+        const memory = String(body.memory || "").trim();
+        if (!memoryId || !memory) return json({error:"Memory ID and text are required"},400);
+        if (memory.length > 10000) return json({error:"Memory too long"},413);
+        const result = await env.DB.prepare("UPDATE memories SET memory=?,updated_at=? WHERE id=? AND user_id=?").bind(memory,new Date().toISOString(),memoryId,uid).run();
+        if (!result.meta?.changes) return json({error:"Memory not found"},404);
+        return json({updated:true});
+      }
+      if (path === "/memories" && request.method === "DELETE") {
+        const memoryId = url.searchParams.get("id") || "";
+        if (!memoryId) return json({error:"Memory ID required"},400);
+        const result = await env.DB.prepare("DELETE FROM memories WHERE id=? AND user_id=?").bind(memoryId,uid).run();
+        if (!result.meta?.changes) return json({error:"Memory not found"},404);
+        return json({deleted:true});
+      }
 
       if (path === "/admin/users" && request.method === "GET") {
         if (!isAdmin) return json({error:"Admin access required"},403);
