@@ -143,8 +143,8 @@ export default {
         const conversationId = String(body.conversation_id || "");
         let message = String(body.message || "").trim();
         const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0,4) : [];
-        const imageAttachments = attachments.filter(item => typeof item.data === "string" && /^data:image\\/(png|jpeg|webp|gif);base64,/i.test(item.data));
-        const textAttachments = attachments.filter(item => typeof item.text === "string").map(item => "\\n\\n[Attached file: " + String(item.name || "file").slice(0,120) + "]\\n" + item.text.slice(0,20000));
+        const imageAttachments = attachments.filter(item => typeof item.data === "string" && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(item.data));
+        const textAttachments = attachments.filter(item => typeof item.text === "string").map(item => "\n\n[Attached file: " + String(item.name || "file").slice(0,120) + "]\\n" + item.text.slice(0,20000));
         message += textAttachments.join("");
         if (message.length > 32000) return json({error:"Message and attached text are too long"},413);
         if (imageAttachments.some(item => item.data.length > 4_200_000)) return json({error:"Image is too large. Please attach an image under 3 MB."},413);
@@ -205,7 +205,7 @@ export default {
           ...previous.results.reverse()
             .filter(item => item.role === "user" || item.role === "assistant")
             .map(item => ({role:item.role,content:item.content})),
-          {role:"user",content:message}
+          {role:"user",content:imageAttachments.length ? [\n            {type:"text",text:message || "Please describe this image."},\n            ...imageAttachments.map(item => ({type:"image_url",image_url:{url:item.data}}))\n          ] : message}
         ];
 
         let searchSources = [];
