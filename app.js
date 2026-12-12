@@ -595,6 +595,47 @@ document.querySelectorAll(".suggestion").forEach(button => button.addEventListen
   $("prompt").focus();
 }));
 
+async function removeImageBackground(index, button) {
+  const file = selectedAttachments[index];
+  if (!file || !file.type.startsWith("image/") || file.processingBackground) return;
+  file.processingBackground = true;
+  button.disabled = true;
+  button.textContent = "Loading AI…";
+  try {
+    const { removeBackground } = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
+    const sourceBlob = await (await fetch(file.data)).blob();
+    const resultBlob = await removeBackground(sourceBlob, {
+      output: { format: "image/png", quality: 1 },
+      progress: (key, current, total) => {
+        if (total > 0) button.textContent = "Removing " + Math.round(current / total * 100) + "%";
+      }
+    });
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(resultBlob);
+    });
+    file.name = file.name.replace(/\.[^.]+$/, "") + "-no-bg.png";
+    file.type = "image/png";
+    file.size = resultBlob.size;
+    file.data = dataUrl;
+    file.preview = dataUrl;
+    file.backgroundRemoved = true;
+    const link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = file.name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    renderAttachments();
+  } catch (error) {
+    file.processingBackground = false;
+    button.disabled = false;
+    button.textContent = "Retry BG";
+    alert("Background remove nahi ho paya: " + error.message);
+  }
+}
 function clearAttachments() {
   selectedAttachments = [];
   $("attachmentTray").replaceChildren();
@@ -629,6 +670,15 @@ function renderAttachments() {
     }
     const name = document.createElement("span");
     name.textContent = file.name;
+    if (file.type.startsWith("image/")) {
+      const bgButton = document.createElement("button");
+      bgButton.type = "button";
+      bgButton.className = "text-button";
+      bgButton.textContent = file.backgroundRemoved ? "PNG ready" : "Remove BG";
+      bgButton.disabled = Boolean(file.processingBackground || file.backgroundRemoved);
+      bgButton.addEventListener("click", () => removeImageBackground(index, bgButton));
+      chip.append(bgButton);
+    }
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "×";
