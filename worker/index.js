@@ -111,7 +111,7 @@ export default {
 
         let reply = "";
         try {
-          const result = await env.AI.run("@cf/meta/llama-3.2-3b-instruct", {messages,max_tokens:1024,temperature:0.6});
+          const result = await env.AI.run("@cf/openai/gpt-oss-20b", {messages,max_tokens:1024,temperature:0.6});
           reply = String(result?.response || "").trim();
         } catch (error) {
           console.error("Workers AI error",error);
