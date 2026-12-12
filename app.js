@@ -227,6 +227,25 @@ function addMessage(role, content, messageId = null, attachments = []) {
   $("messages").scrollTop = $("messages").scrollHeight;
   return row;
 }
+async function attachStoredImage(row, imageId) {
+  if (!row || !imageId) return;
+  const token = await auth.currentUser.getIdToken();
+  const response = await fetch(API + "/image?id=" + encodeURIComponent(imageId), {headers:{Authorization:"Bearer " + token}});
+  if (!response.ok) return;
+  const blob = await response.blob();
+  const image = document.createElement("img");
+  image.className = "assistant-result-image";
+  image.src = URL.createObjectURL(blob);
+  image.alt = "Saved image";
+  image.loading = "eager";
+  image.decoding = "async";
+  image.title = "Click to view full size";
+  image.tabIndex = 0;
+  image.setAttribute("role","button");
+  image.addEventListener("click",()=>openImageViewer(image.src,image.alt));
+  row.querySelector(".bubble").append(image);
+}
+
 async function loadConversations() {
   const data = await api("/conversations");
   conversations = data.conversations || [];
@@ -285,7 +304,7 @@ async function openConversation(id) {
   if (!data.messages?.length) $("welcome").classList.remove("hidden");
   else {
     $("welcome").classList.add("hidden");
-    data.messages.forEach(m => addMessage(m.role, m.content, m.id));
+    for (const m of data.messages) { const row = addMessage(m.role, m.content, m.id); if (m.image_id) await attachStoredImage(row,m.image_id); }
   }
   await loadConversations();
 }
@@ -632,6 +651,7 @@ $("chatForm").addEventListener("submit", async event => {
           if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showFullImage(); }
         });
       }
+      if (result.image_id) await attachStoredImage(assistantRow,result.image_id);
       if (result.image_data) {
         const resultImage = document.createElement("img");
         resultImage.className = "assistant-result-image";
