@@ -210,7 +210,7 @@ $("mobileMenuButton").addEventListener("click", () => {
   $("mobileMenuButton").setAttribute("aria-expanded", String(opened));
 });
 $("appView").addEventListener("click", event => {
-  if (event.target.matches(".app.sidebar-open::after")) closeMobileSidebar();
+  if (event.target === $("appView") && $("appView").classList.contains("sidebar-open")) closeMobileSidebar();
 });
 document.addEventListener("keydown", event => { if (event.key === "Escape") closeMobileSidebar(); });
 document.querySelectorAll(".side-nav .nav-action").forEach(button => button.addEventListener("click", closeMobileSidebar));
