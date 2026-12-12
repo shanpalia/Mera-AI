@@ -90,8 +90,9 @@
           </div>
           <input id="photoInput" type="file" accept="image/*" multiple hidden />
           <input id="videoInput" type="file" accept="video/*" multiple hidden />
-          <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.pdf" multiple hidden />
+          <input id="fileInput" type="file" accept=".txt,.md,.csv,.json" multiple hidden />
           <textarea id="prompt" rows="1" placeholder="Message Mera AI..." aria-label="Message Mera AI"></textarea>
+          <button id="voiceButton" class="voice-button" type="button" aria-label="Voice input" title="Speak to type"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button>
           <button id="send" class="send" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
         </div>
         <div id="attachmentTray" class="attachment-tray hidden"></div>
@@ -111,6 +112,8 @@
   <div id="pluginsModal" class="memory-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pluginsTitle">
     <section class="memory-panel">
       <header class="memory-head"><div><p class="eyebrow">EXTEND MERA AI</p><h2 id="pluginsTitle">Plugins</h2><p class="muted">Available connected capabilities.</p></div><button id="closePlugins" class="memory-close" aria-label="Close">×</button></header>
+      <article class="plugin-card github-plugin"><div class="plugin-heading"><span class="plugin-brand-icon">GH</span><div><b>GitHub</b><p class="muted">Connect your GitHub account to work with repositories and files.</p><small id="githubStatus">Not connected · OAuth setup required</small></div></div><button id="githubConnect" class="plugin-connect" type="button">Connect</button></article>
+      <p class="memory-note">GitHub connection needs a GitHub OAuth App configured for Mera AI. I will enable secure account authorization after its Client ID is configured.</p>
       <article class="plugin-card"><div><b>Web Search</b><p class="muted">Tavily se internet par latest information aur sources search kare.</p><small id="webSearchStatus">Off</small></div><label class="switch"><input id="webSearchToggle" type="checkbox" /><span></span></label></article>
       <p class="memory-note">Web Search enable karne par agle chat messages ke liye web search automatically request hogi. Iske liye server par Tavily key configured honi chahiye.</p>
     </section>
