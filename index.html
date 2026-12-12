@@ -16,9 +16,9 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <div id="authView" class="auth-wrap">
+  <div id="authView" class="auth-wrap hidden">
     <section class="auth-card">
-      <div class="brand-mark" aria-label="Mera AI logo">M</div>
+      <div class="brand-mark"><svg class="mera-logo" viewBox="0 0 48 48" role="img" aria-label="Mera AI"><defs><linearGradient id="meraLogoGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#42d6a0"/><stop offset="1" stop-color="#086347"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="15" fill="url(#meraLogoGradient)"/><path d="M10 34V14h5l9 11 9-11h5v20h-6V23l-8 10-8-10v11z" fill="white"/><path d="M37 7l1.5 3.5L42 12l-3.5 1.5L37 17l-1.5-3.5L32 12l3.5-1.5z" fill="#d5fff0"/></svg></div>
       <p class="eyebrow">AN AI EXPERIENCE BY PALIAAPK HUB</p>
       <h1>Welcome to <span>Mera AI</span></h1>
       <p class="muted">Your personal space to think, create and get things done.</p>
@@ -36,13 +36,13 @@
         <button id="authSubmit" class="primary wide" type="submit">Login</button>
       </form>
       <p id="authMessage" class="message" role="status"></p>
-      <p class="tiny">Secure sign-in powered by Firebase</p>
+      <p class="tiny">Sign in only when you are ready to start a chat · Securely powered by Firebase</p>
     </section>
   </div>
 
   <div id="appView" class="app hidden">
     <aside class="sidebar">
-      <div class="side-brand"><div class="brand-mark small" aria-label="Mera AI logo">M</div><div><b>Mera AI</b><small>By PaliaAPK HUB</small></div></div>
+      <div class="side-brand"><div class="brand-mark small"><svg class="mera-logo" viewBox="0 0 48 48" role="img" aria-label="Mera AI"><defs><linearGradient id="meraLogoGradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#42d6a0"/><stop offset="1" stop-color="#086347"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="15" fill="url(#meraLogoGradient)"/><path d="M10 34V14h5l9 11 9-11h5v20h-6V23l-8 10-8-10v11z" fill="white"/><path d="M37 7l1.5 3.5L42 12l-3.5 1.5L37 17l-1.5-3.5L32 12l3.5-1.5z" fill="#d5fff0"/></svg></div><div><b>Mera AI</b><small>By PaliaAPK HUB</small></div></div>
       <button id="newChat" class="new-chat">＋ New chat</button>
       <button id="openMemories" class="new-chat memory-nav hidden" hidden>✧ Memory Manager</button>
       <p class="side-label">RECENT CHATS</p>
