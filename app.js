@@ -501,10 +501,11 @@ $("chatForm").addEventListener("submit", async event => {
   $("send").disabled = true;
   $("prompt").disabled = true;
   try {
-    if (!currentConversation) await createConversationForMessage(content);
     const attachmentsForSend = selectedAttachments.map(file => ({...file}));
     const displayContent = content + (attachmentsForSend.length ? "\n\nAttached: " + attachmentsForSend.map(f=>f.name).join(", ") : "");
+    // Show the user's message and full image preview immediately, before any network request.
     const userRow = editingMessageRow || addMessage("user", displayContent, null, attachmentsForSend);
+    if (!currentConversation) await createConversationForMessage(content);
     if (editingMessageRow) {
       const editedBubble = editingMessageRow.querySelector(".bubble");
       editedBubble.textContent = displayContent;
