@@ -183,6 +183,86 @@ $("prompt").addEventListener("keydown", event => {
   }
 });
 
+
+function memoryStatus(message, error = false) {
+  $("memoryStatus").textContent = message;
+  $("memoryStatus").style.color = error ? "#b34d43" : "#21855f";
+}
+async function loadMemories() {
+  $("memoryList").textContent = "Loading memories…";
+  try {
+    const data = await api("/memories");
+    const memories = data.memories || [];
+    $("memoryList").replaceChildren();
+    if (!memories.length) {
+      const empty = document.createElement("p");
+      empty.className = "memory-empty";
+      empty.textContent = "अभी कोई saved memory नहीं है। ऊपर लिखकर पहली memory जोड़ें।";
+      $("memoryList").append(empty);
+      return;
+    }
+    memories.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "memory-card";
+      const content = document.createElement("textarea");
+      content.className = "memory-edit";
+      content.rows = Math.min(5, Math.max(2, Math.ceil(item.memory.length / 75)));
+      content.maxLength = 10000;
+      content.value = item.memory;
+      const actions = document.createElement("div");
+      actions.className = "memory-actions";
+      const save = document.createElement("button");
+      save.type = "button"; save.className = "memory-save"; save.textContent = "Save changes";
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          await api("/memories", {method:"PATCH",body:JSON.stringify({id:item.id,memory:content.value})});
+          memoryStatus("Memory updated successfully.");
+        } catch (error) { memoryStatus(error.message,true); }
+        finally { save.disabled = false; }
+      });
+      const remove = document.createElement("button");
+      remove.type = "button"; remove.className = "memory-delete"; remove.textContent = "Delete";
+      remove.addEventListener("click", async () => {
+        if (!confirm("इस memory को हमेशा के लिए हटाना है?")) return;
+        remove.disabled = true;
+        try { await api("/memories?id=" + encodeURIComponent(item.id),{method:"DELETE"}); memoryStatus("Memory deleted."); await loadMemories(); }
+        catch (error) { memoryStatus(error.message,true); remove.disabled = false; }
+      });
+      actions.append(save,remove);
+      card.append(content,actions);
+      $("memoryList").append(card);
+    });
+  } catch (error) {
+    $("memoryList").textContent = error.message;
+    memoryStatus(error.message,true);
+  }
+}
+$("openMemories").addEventListener("click", async () => {
+  $("memoryModal").classList.remove("hidden");
+  memoryStatus("");
+  await loadMemories();
+});
+$("closeMemories").addEventListener("click", () => $("memoryModal").classList.add("hidden"));
+$("memoryModal").addEventListener("click", event => {
+  if (event.target === $("memoryModal")) $("memoryModal").classList.add("hidden");
+});
+$("refreshMemories").addEventListener("click", loadMemories);
+$("memoryForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const input = $("memoryInput");
+  const memory = input.value.trim();
+  if (!memory) return;
+  $("memorySave").disabled = true;
+  try {
+    await api("/memories",{method:"POST",body:JSON.stringify({memory})});
+    input.value = "";
+    memoryStatus("Memory saved successfully.");
+    await loadMemories();
+  } catch (error) { memoryStatus(error.message,true); }
+  finally { $("memorySave").disabled = false; }
+});
+
 onAuthStateChanged(auth, async user => {
   if (!user) {
     $("appView").classList.add("hidden");
