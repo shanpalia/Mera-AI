@@ -107,10 +107,37 @@ function addMessage(role, content) {
   const avatar = document.createElement("div");
   avatar.className = "msg-avatar";
   avatar.textContent = role === "user" ? "U" : "M";
+  const messageBody = document.createElement("div");
+  messageBody.className = "message-body";
   const bubble = document.createElement("div");
   bubble.className = "bubble";
   bubble.textContent = content;
-  row.append(avatar, bubble);
+  bubble.setAttribute("tabindex", "0");
+  const actions = document.createElement("div");
+  actions.className = "message-actions";
+  const copy = document.createElement("button");
+  copy.type = "button";
+  copy.className = "copy-message";
+  copy.textContent = "Copy";
+  copy.title = "Copy message";
+  copy.setAttribute("aria-label", "Copy message");
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(content);
+      copy.textContent = "Copied!";
+      setTimeout(() => { copy.textContent = "Copy"; }, 1600);
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(bubble);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copy.textContent = "Select and press Ctrl+C";
+    }
+  });
+  actions.append(copy);
+  messageBody.append(bubble, actions);
+  row.append(avatar, messageBody);
   $("messages").append(row);
   $("messages").scrollTop = $("messages").scrollHeight;
 }
