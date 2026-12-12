@@ -91,8 +91,12 @@ export default {
 
         // Resolve identity questions deterministically so old chat history cannot override the user's preferred name.
         const normalizedMessage = message.toLowerCase().replace(/[?？!.,।]/g, " ").replace(/\\s+/g, " ").trim();
-        const asksUserName = /(?:mera|my) naam kya|what(?:'s| is) my name|do you know my name|who am i|main kaun hoon/.test(normalizedMessage);
-        const asksAssistantName = /(?:tumhara|aapka|your) naam kya|what(?:'s| is) your name|who are you/.test(normalizedMessage);
+        const asksUserName =
+          /(?:mera|my) naam kya|what(?:'s| is) my name|do you know my name|who am i|main kaun hoon/.test(normalizedMessage) ||
+          /मेरा नाम (?:क्या है|बताओ|क्या|क्या होता है)|मैं कौन हूँ|मुझे क्या नाम से/.test(normalizedMessage);
+        const asksAssistantName =
+          /(?:tumhara|aapka|your) naam kya|what(?:'s| is) your name|who are you/.test(normalizedMessage) ||
+          /(?:आपका|तुम्हारा) नाम (?:क्या है|बताओ|क्या)|तुम कौन हो|आप कौन हैं/.test(normalizedMessage);
         if (asksUserName || asksAssistantName) {
           const identityReply = asksUserName
             ? "Aapka naam Shan Palia hai. Mera naam Mera AI hai."
