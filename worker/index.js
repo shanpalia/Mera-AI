@@ -40,7 +40,7 @@ async function verifyFirebaseToken(token, projectId) {
 
 
 function needsInternetSearch(message) {
-  return /\b(latest|today|current|now|recent|this week|breaking|news|weather|forecast|price|rate|score|result|update|trending|search the web|search internet|internet|online|source|citation)\b|आज|अभी|ताज़ा|ताजा|लेटेस्ट|मौसम|खबर|समाचार|भाव|कीमत|रेट|इंटरनेट|वेब पर|सर्च करो|खोजो|कब हुआ|कौन है|कितना है/i.test(message);
+  return /\\b(internet search|web search|search the web|search internet)\\b|वेब पर खोजो|वेब सर्च करो|इंटरनेट पर खोजो|इंटरनेट सर्च करो|ऑनलाइन खोजो/i.test(message);
 }
 
 async function runTavilySearch(env, query, isNews) {
@@ -52,9 +52,9 @@ async function runTavilySearch(env, query, isNews) {
   const payload = {
     api_key: env.TAVILY_API_KEY,
     query: isNews ? query + " India latest news" : query,
-    search_depth: isNews ? "advanced" : "basic",
+    search_depth: "basic",
     topic: isNews ? "news" : "general",
-    max_results: 10,
+    max_results: 5,
     include_answer: false,
     include_raw_content: false,
     include_published_date: true
