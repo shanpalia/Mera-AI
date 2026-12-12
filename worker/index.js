@@ -119,6 +119,16 @@ export default {
         const result = await env.DB.prepare("SELECT c.id,c.title,c.created_at FROM conversations c WHERE c.user_id=? AND EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id=c.id AND m.user_id=c.user_id) ORDER BY c.created_at DESC").bind(uid).all();
         return json({conversations:result.results});
       }
+      if (path === "/conversations" && request.method === "DELETE") {
+        const conversationId = url.searchParams.get("id") || "";
+        if (!conversationId) return json({error:"Conversation ID required"},400);
+        const owns = await env.DB.prepare("SELECT id FROM conversations WHERE id=? AND user_id=?").bind(conversationId,uid).first();
+        if (!owns) return json({error:"Conversation not found"},404);
+        await env.DB.prepare("DELETE FROM messages WHERE conversation_id=? AND user_id=?").bind(conversationId,uid).run();
+        await env.DB.prepare("DELETE FROM conversations WHERE id=? AND user_id=?").bind(conversationId,uid).run();
+        return json({deleted:true});
+      }
+
       if (path === "/conversations" && request.method === "POST") {
         const body = await request.json();
         const title = String(body.title || "New Chat").slice(0,120);
@@ -131,7 +141,13 @@ export default {
         if (!env.AI) return json({error:"Cloudflare Workers AI binding is missing"},503);
         const body = await request.json();
         const conversationId = String(body.conversation_id || "");
-        const message = String(body.message || "").trim();
+        let message = String(body.message || "").trim();
+        const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0,4) : [];
+        const imageAttachments = attachments.filter(item => typeof item.data === "string" && /^data:image\\/(png|jpeg|webp|gif);base64,/i.test(item.data));
+        const textAttachments = attachments.filter(item => typeof item.text === "string").map(item => "\\n\\n[Attached file: " + String(item.name || "file").slice(0,120) + "]\\n" + item.text.slice(0,20000));
+        message += textAttachments.join("");
+        if (message.length > 32000) return json({error:"Message and attached text are too long"},413);
+        if (imageAttachments.some(item => item.data.length > 4_200_000)) return json({error:"Image is too large. Please attach an image under 3 MB."},413);
         if (!conversationId || !message) return json({error:"conversation_id and message are required"},400);
         if (message.length > 12000) return json({error:"Message too long"},413);
         const conversation = await env.DB.prepare("SELECT id,title FROM conversations WHERE id=? AND user_id=?").bind(conversationId,uid).first();
@@ -245,7 +261,7 @@ export default {
 
         let reply = "";
         try {
-          const selectedModel = isAdmin ? "@cf/openai/gpt-oss-120b" : "@cf/meta/llama-3.2-3b-instruct";
+          const selectedModel = imageAttachments.length ? "@cf/meta/llama-3.2-11b-vision-instruct" : (isAdmin ? "@cf/openai/gpt-oss-120b" : "@cf/meta/llama-3.2-3b-instruct");
           const modelOptions = {
             messages,
             max_tokens: isAdmin ? 1200 : 900,
