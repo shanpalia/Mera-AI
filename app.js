@@ -145,7 +145,8 @@ async function loadConversations() {
   const data = await api("/conversations");
   conversations = data.conversations || [];
   $("chatList").replaceChildren();
-  conversations.forEach(item => {
+  const searchText = $("chatSearch").value.trim().toLowerCase();
+  conversations.filter(item => (item.title || "New Chat").toLowerCase().includes(searchText)).forEach(item => {
     const wrap = document.createElement("div");
     wrap.className = "chat-row" + (item.id === currentConversation ? " active" : "");
     const button = document.createElement("button");
@@ -176,6 +177,7 @@ async function loadConversations() {
     $("chatList").append(wrap);
   });
 }
+$("chatSearch").addEventListener("input", () => { const q = $("chatSearch").value.trim().toLowerCase(); document.querySelectorAll(".chat-row").forEach(row => { const title = row.querySelector(".chat-item") ? row.querySelector(".chat-item").textContent.toLowerCase() : ""; row.classList.toggle("hidden", !title.includes(q)); }); });
 function resetChatView() {
   currentConversation = null;
   $("messages").replaceChildren();
