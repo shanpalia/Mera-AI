@@ -80,6 +80,7 @@ async function api(path, options = {}) {
 }
 function showApp(user, role) {
   $("authView").classList.add("hidden");
+  $("authView").classList.remove("login-gate");
   $("appView").classList.remove("hidden");
   $("userEmail").textContent = user.email || "Mera AI User";
   $("avatar").textContent = (user.email || "U").charAt(0).toUpperCase();
@@ -153,6 +154,7 @@ $("chatForm").addEventListener("submit", async event => {
     $("password").value = "";
     authMessage("Chat shuru karne ke liye pehle login ya account create karein.", false);
     $("authView").classList.remove("hidden");
+    $("authView").classList.add("login-gate");
     $("email").focus();
     return;
   }
@@ -289,6 +291,7 @@ onAuthStateChanged(auth, async user => {
     currentConversation = null;
     conversations = [];
     $("authView").classList.add("hidden");
+    $("authView").classList.remove("login-gate");
     $("appView").classList.remove("hidden");
     $("userEmail").textContent = "Guest";
     $("avatar").textContent = "G";
