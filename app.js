@@ -84,6 +84,10 @@ function showApp(user, role) {
   $("avatar").textContent = (user.email || "U").charAt(0).toUpperCase();
   $("userRole").textContent = role === "admin" ? "Administrator" : "User account";
   $("rolePill").textContent = role.toUpperCase();
+  const isAdmin = role === "admin";
+  $("openMemories").classList.toggle("hidden", !isAdmin);
+  $("openMemories").hidden = !isAdmin;
+  if (!isAdmin) $("memoryModal").classList.add("hidden");
 }
 function addMessage(role, content) {
   $("welcome").classList.add("hidden");
@@ -239,6 +243,7 @@ async function loadMemories() {
   }
 }
 $("openMemories").addEventListener("click", async () => {
+  if ($("rolePill").textContent !== "ADMIN") return;
   $("memoryModal").classList.remove("hidden");
   memoryStatus("");
   await loadMemories();
