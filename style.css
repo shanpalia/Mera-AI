@@ -592,3 +592,27 @@ html,body{height:100%;background:#fff;color:#252525}
 .memory-panel{border-color:#e5e5e5;box-shadow:0 24px 80px #00000020}.memory-close{background:#f0f0f0;color:#444}
 .primary{background:#262626!important;color:#fff}.primary:hover{background:#444!important}.text-button{color:#444}
 @media(max-width:700px){.sidebar{background:#fafafa}.topbar{height:56px;min-height:56px;padding:0 14px}.topbar-brand{display:flex}.topbar-brand .topbar-divider,.topbar-brand .topbar-section{display:none}.mobile-brand{display:none}.chat-area{padding:22px 15px 12px}.composer-wrap{padding:0 12px}.msg.user .bubble{max-width:100%}}
+
+
+/* Ensure the conversation pane has its own visible vertical scroll */
+.app{height:100dvh;min-height:100dvh;overflow:hidden}
+.main{
+  height:100dvh;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-width:thin;
+  scrollbar-color:#c7c7c7 #fff;
+}
+.main::-webkit-scrollbar{width:9px}
+.main::-webkit-scrollbar-track{background:#fff}
+.main::-webkit-scrollbar-thumb{background:#c7c7c7;border:2px solid #fff;border-radius:10px}
+.main::-webkit-scrollbar-thumb:hover{background:#a9a9a9}
+.chat-area{flex:1 0 auto;min-height:calc(100dvh - 185px)}
+.composer-wrap{position:sticky;bottom:0;z-index:6;flex:0 0 auto;background:#fff;padding-top:8px}
+.main footer{flex:0 0 auto;background:#fff}
+@media(max-width:700px){
+  .main{height:100dvh;min-height:0}
+  .chat-area{min-height:calc(100dvh - 165px)}
+  .composer-wrap{padding-bottom:env(safe-area-inset-bottom,0px)}
+}
