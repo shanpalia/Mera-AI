@@ -566,7 +566,7 @@ $("chatForm").addEventListener("submit", async event => {
     Promise.all(sentImages.map(img => img.decode().catch(() => {}))).then(focusLatestMessage);
     try {
       const wantsBackgroundRemoval = attachmentsForSend.some(file => file.type.startsWith("image/")) &&
-        /\b(remove|erase|delete|cut\s*out)\s+(the\s+)?background\b|\bbackground\s+(remove|hatao|hatana|nikal|white|whiten)\b|\b(white|plain\s+white)\s+background\b|\bmake\s+(the\s+)?background\s+white\b|\btransparent\s+background\b|\bbg\s*remove\b|background\s+ko\s+(hatao|hataiye|nikalo|safed\s+(karo|kar\s+do))|बैकग्राउंड\s*(हटाओ|हटा दो|हटा दें|हटाना|निकालो|सफेद|व्हाइट)|बैकग्राउंड\s*(को\s*)?(सफेद|व्हाइट)\s*(करो|कर दो|बना दो|कर दें)|सफेद\s+बैकग्राउंड|व्हाइट\s+बैकग्राउंड|पृष्ठभूमि\s*(हटाओ|हटा दो|हटाएं|सफेद|सफ़ेद)/i.test(content);
+        /\b(remove|erase|delete|cut\s*out)\s+(the\s+)?background\b|\bbackground\s+(remove|hatao|hatana|nikal|white|whiten)\b|\bbackground\s+(ko\s*)?(safed|white)\s*(karo|kar\s+do|bana\s+do|kar\s+de)\b|\b(white|plain\s+white)\s+background\b|\bmake\s+(the\s+)?background\s+white\b|\btransparent\s+background\b|\bbg\s*remove\b|background\s+ko\s+(hatao|hataiye|nikalo|safed\s+(karo|kar\s+do))|बैकग्राउंड\s*(हटाओ|हटा दो|हटा दें|हटाना|निकालो|सफेद|व्हाइट)|बैकग्राउंड\s*(को\s*)?(सफेद|व्हाइट)\s*(करो|कर दो|बना दो|कर दें)|सफेद\s+बैकग्राउंड|व्हाइट\s+बैकग्राउंड|पृष्ठभूमि\s*(हटाओ|हटा दो|हटाएं|सफेद|सफ़ेद)/i.test(content);
       let localBackgroundResult = null;
       let requestMessage = content;
       if (wantsBackgroundRemoval) {
