@@ -45,26 +45,25 @@ function needsInternetSearch(message) {
 
 async function runTavilySearch(env, query, isNews) {
   if (!env.TAVILY_API_KEY) throw new Error("TAVILY_API_KEY secret is not configured");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const tomorrowDate = new Date(today + "T00:00:00+05:30");
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrow = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(tomorrowDate);
   const payload = {
     api_key: env.TAVILY_API_KEY,
-    query: isNews ? query + " India news published on " + today : query,
+    query: isNews ? query + " India latest news" : query,
     search_depth: isNews ? "advanced" : "basic",
     topic: isNews ? "news" : "general",
-    max_results: 8,
+    max_results: 10,
     include_answer: false,
     include_raw_content: false,
     include_published_date: true
   };
   if (isNews) {
+    // Tavily treats end_date as an exclusive upper boundary: use tomorrow,
+    // not the same date as start_date. Avoid hard domain restrictions.
     payload.start_date = today;
-    payload.end_date = today;
-    payload.filter_by_published_date = true;
-    payload.include_domains = [
-      "thehindu.com", "indianexpress.com", "hindustantimes.com",
-      "ndtv.com", "timesofindia.indiatimes.com", "reuters.com",
-      "pib.gov.in", "theprint.in", "indiatoday.in", "livemint.com"
-    ];
+    payload.end_date = tomorrow;
   } else if (/\\b(today|right now|current|latest|now)\\b|आज|अभी|ताज़ा|ताजा/i.test(query)) {
     payload.time_range = "week";
   }
