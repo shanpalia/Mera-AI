@@ -213,6 +213,31 @@ export default {
         if (searchFailed) {
           messages[0].content += "\n\nThe requested live search failed. Do not claim you searched the web. Tell the user plainly that the live search failed and include this diagnostic error exactly: " + searchError + ". Do not provide generic lists of news websites as a substitute.";
         }
+        // Never let the language model invent live news. News replies are rendered
+        // deterministically from Tavily's verified article results only.
+        if (needsInternetSearch(message) && (isNewsQuery || searchFailed)) {
+          const brandingFooter = "By PaliaAPK HUB\\nDeveloper: Shan Palia";
+          let safeReply;
+          if (searchFailed) {
+            safeReply = "अभी Tavily से लाइव सर्च पूरी नहीं हो सकी। इसलिए मैं आज की खबरें बनाकर नहीं दूँगा। तकनीकी कारण: " + searchError;
+          } else if (!searchSources.length) {
+            safeReply = "Tavily को आज की तारीख के लिए कोई सत्यापित समाचार लेख नहीं मिला। इसलिए मैं अप्रमाणित खबरें नहीं दिखाऊँगा।";
+          } else {
+            const todayLabel = new Intl.DateTimeFormat("hi-IN", {timeZone:"Asia/Kolkata",day:"numeric",month:"long",year:"numeric"}).format(new Date());
+            safeReply = "भारत की आज की सत्यापित खबरें (" + todayLabel + ")\\n\\n" +
+              search.results.map((item,index) =>
+                (index+1) + ". " + item.title + "\\n" +
+                "प्रकाशित: " + item.published_date + "\\n" +
+                (item.content || "इस लेख का अतिरिक्त विवरण उपलब्ध नहीं है।").slice(0,650) + "\\n" +
+                "मूल लेख: " + item.url
+              ).join("\\n\\n");
+          }
+          safeReply += "\\n\\n" + brandingFooter;
+          const assistantMessageId = id();
+          await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",safeReply,new Date().toISOString()).run();
+          return json({reply:safeReply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
+        }
+
         let reply = "";
         try {
           const selectedModel = isAdmin ? "@cf/openai/gpt-oss-120b" : "@cf/meta/llama-3.2-3b-instruct";
