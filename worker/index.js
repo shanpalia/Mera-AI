@@ -152,6 +152,14 @@ export default {
         if (message.length > 12000) return json({error:"Message too long"},413);
         const conversation = await env.DB.prepare("SELECT id,title FROM conversations WHERE id=? AND user_id=?").bind(conversationId,uid).first();
         if (!conversation) return json({error:"Conversation not found"},404);
+        let editedMessageId = null;
+        if (body.edit_message_id) {
+          const target = await env.DB.prepare("SELECT id,created_at,role FROM messages WHERE id=? AND user_id=? AND conversation_id=?").bind(String(body.edit_message_id),uid,conversationId).first();
+          if (!target || target.role !== "user") return json({error:"User message not found"},404);
+          editedMessageId = target.id;
+          await env.DB.prepare("UPDATE messages SET content=? WHERE id=? AND user_id=?").bind(message,target.id,uid).run();
+          await env.DB.prepare("DELETE FROM messages WHERE user_id=? AND conversation_id=? AND created_at>?").bind(uid,conversationId,target.created_at).run();
+        }
         if (body.regenerate === true) {
           const latest = await env.DB.prepare("SELECT id,role FROM messages WHERE user_id=? AND conversation_id=? ORDER BY created_at DESC LIMIT 1").bind(uid,conversationId).first();
           if (latest && latest.role === "assistant") {
@@ -169,8 +177,8 @@ export default {
 
         const previous = await env.DB.prepare("SELECT role,content FROM messages WHERE user_id=? AND conversation_id=? ORDER BY created_at DESC LIMIT 20").bind(uid,conversationId).all();
         const memories = await env.DB.prepare("SELECT memory FROM memories WHERE user_id=? ORDER BY updated_at DESC LIMIT 15").bind(uid).all();
-        const userMessageId = body.regenerate === true ? null : id();
-        if (body.regenerate !== true) {
+        const userMessageId = (body.regenerate === true) ? null : (editedMessageId || id());
+        if (body.regenerate !== true && !editedMessageId) {
           await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(userMessageId,conversationId,uid,"user",message,new Date().toISOString()).run();
         }
 
