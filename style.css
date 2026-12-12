@@ -322,3 +322,44 @@
 .switch input:checked+span{background:#18865e}
 .switch input:checked+span:before{transform:translateX(20px)}
 .user-meta b{max-width:155px}
+
+
+/* Polished attachment picker and send control */
+.attach-wrap{position:relative;flex:0 0 38px}
+.attach-menu{
+  position:absolute;left:0;bottom:50px;z-index:30;width:245px;
+  padding:7px;background:#fff;border:1px solid #e3ece6;border-radius:16px;
+  box-shadow:0 16px 42px #183e2a20;display:grid;gap:3px;
+  animation:attachPop .14s ease-out
+}
+@keyframes attachPop{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.attach-option{
+  display:flex;align-items:center;gap:11px;width:100%;padding:10px;
+  border:0;border-radius:11px;background:transparent;text-align:left;color:#263b31
+}
+.attach-option:hover{background:#f0f7f3}
+.attach-option-icon{
+  width:36px;height:36px;display:grid;place-items:center;
+  border-radius:11px;font-size:19px;font-weight:750
+}
+.photo-icon{background:#e6f5ec;color:#16845b}
+.video-icon{background:#f0ebfb;color:#7653b5}
+.file-icon{background:#eaf1f8;color:#47749b}
+.attach-option b,.attach-option small{display:block}
+.attach-option b{font-size:12px;font-weight:700}
+.attach-option small{font-size:10px;color:#89978f;margin-top:3px}
+.send{
+  width:42px;height:42px;flex:0 0 42px;border:0;border-radius:14px;
+  background:linear-gradient(145deg,#25ad79,#0c7653);color:#fff;
+  box-shadow:0 5px 13px #0f765433,inset 0 1px 0 #ffffff55;
+  transition:transform .16s,box-shadow .16s,filter .16s
+}
+.send svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.send:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 8px 18px #0f765440}
+.send:active{transform:translateY(0) scale(.96)}
+.send:disabled{opacity:.55;box-shadow:none;transform:none}
+@media(max-width:700px){
+ .attach-wrap{flex-basis:35px}
+ .attach-menu{width:225px;left:0}
+ .send{width:40px;height:40px;flex-basis:40px;border-radius:13px}
+}
