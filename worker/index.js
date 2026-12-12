@@ -91,6 +91,28 @@ async function runTavilySearch(env, query, isNews) {
   return { answer: data.answer || "", results, sources: [...new Set(results.map(item => item.url))] };
 }
 
+async function githubTable(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS github_connections (user_id TEXT PRIMARY KEY, encrypted_token TEXT NOT NULL, github_login TEXT NOT NULL, scopes TEXT, connected_at TEXT NOT NULL)").run();
+}
+async function encryptGitHubToken(token, secret) {
+  const raw = Uint8Array.from(atob(secret), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(token)));
+  const packed = new Uint8Array(iv.length + encrypted.length);
+  packed.set(iv); packed.set(encrypted,iv.length);
+  let binary=""; for (const b of packed) binary+=String.fromCharCode(b);
+  return btoa(binary);
+}
+async function decryptGitHubToken(value, secret) {
+  const packed = Uint8Array.from(atob(value), c => c.charCodeAt(0));
+  const iv=packed.slice(0,12), ciphertext=packed.slice(12);
+  const raw=Uint8Array.from(atob(secret),c=>c.charCodeAt(0));
+  const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ciphertext);
+  return new TextDecoder().decode(plain);
+}
+
 const id = () => crypto.randomUUID();
 
 export default {
@@ -114,6 +136,59 @@ export default {
 
     try {
       if (path === "/me" && request.method === "GET") return json({uid,role:isAdmin?"admin":"user",email:user.email||null});
+
+      if (path.startsWith("/github/")) {
+        if (!env.GITHUB_OAUTH_CLIENT_ID) return json({error:"GitHub OAuth Client ID is not configured on the Worker."},503);
+        await githubTable(env);
+        if (path === "/github/device/start" && request.method === "POST") {
+          const response=await fetch("https://github.com/login/device/code",{
+            method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},
+            body:JSON.stringify({client_id:env.GITHUB_OAUTH_CLIENT_ID,scope:"read:user public_repo"})
+          });
+          const data=await response.json();
+          if (!response.ok || !data.device_code) return json({error:data.error_description||"GitHub device authorization could not start."},502);
+          return json({device_code:data.device_code,user_code:data.user_code,verification_uri:data.verification_uri,expires_in:data.expires_in,interval:data.interval});
+        }
+        if (path === "/github/device/poll" && request.method === "POST") {
+          if (!env.GITHUB_TOKEN_ENCRYPTION_KEY) return json({error:"GitHub token encryption key is missing."},503);
+          const body=await request.json();
+          const deviceCode=String(body.device_code||"");
+          if (!deviceCode || deviceCode.length>512) return json({error:"Invalid device code."},400);
+          const response=await fetch("https://github.com/login/oauth/access_token",{
+            method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},
+            body:JSON.stringify({client_id:env.GITHUB_OAUTH_CLIENT_ID,device_code:deviceCode,grant_type:"urn:ietf:params:oauth:grant-type:device_code"})
+          });
+          const data=await response.json();
+          if (data.error==="authorization_pending" || data.error==="slow_down") return json({status:data.error,interval:data.interval||5});
+          if (data.error) return json({status:"error",error:data.error_description||data.error},400);
+          if (!data.access_token) return json({status:"pending"});
+          const profileResponse=await fetch("https://api.github.com/user",{headers:{Authorization:"Bearer "+data.access_token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"Mera-AI"}});
+          if (!profileResponse.ok) return json({error:"GitHub token was issued but profile verification failed."},502);
+          const profile=await profileResponse.json();
+          const encrypted=await encryptGitHubToken(data.access_token,env.GITHUB_TOKEN_ENCRYPTION_KEY);
+          await env.DB.prepare("INSERT INTO github_connections (user_id,encrypted_token,github_login,scopes,connected_at) VALUES (?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET encrypted_token=excluded.encrypted_token,github_login=excluded.github_login,scopes=excluded.scopes,connected_at=excluded.connected_at").bind(uid,encrypted,String(profile.login||""),String(data.scope||""),new Date().toISOString()).run();
+          return json({status:"connected",login:profile.login,avatar_url:profile.avatar_url});
+        }
+        if (path === "/github/status" && request.method === "GET") {
+          const row=await env.DB.prepare("SELECT github_login,scopes,connected_at FROM github_connections WHERE user_id=?").bind(uid).first();
+          return json({connected:!!row,login:row?.github_login||null,scopes:row?.scopes||"",connected_at:row?.connected_at||null});
+        }
+        if (path === "/github/test" && request.method === "GET") {
+          const row=await env.DB.prepare("SELECT encrypted_token,github_login FROM github_connections WHERE user_id=?").bind(uid).first();
+          if (!row) return json({error:"GitHub is not connected."},404);
+          const token=await decryptGitHubToken(row.encrypted_token,env.GITHUB_TOKEN_ENCRYPTION_KEY);
+          const response=await fetch("https://api.github.com/user",{headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"Mera-AI"}});
+          if (!response.ok) return json({error:"GitHub connection test failed. Please reconnect."},502);
+          const profile=await response.json();
+          return json({ok:true,login:profile.login,name:profile.name||null,public_repos:profile.public_repos,private_repos:profile.total_private_repos??null});
+        }
+        if (path === "/github/disconnect" && request.method === "POST") {
+          await env.DB.prepare("DELETE FROM github_connections WHERE user_id=?").bind(uid).run();
+          return json({disconnected:true});
+        }
+      }
+
+
 
       if (path === "/conversations" && request.method === "GET") {
         const result = await env.DB.prepare("SELECT c.id,c.title,c.created_at FROM conversations c WHERE c.user_id=? AND EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id=c.id AND m.user_id=c.user_id) ORDER BY c.created_at DESC").bind(uid).all();
