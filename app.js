@@ -545,7 +545,23 @@ $("chatForm").addEventListener("submit", async event => {
       editingMessageRow = null;
       $("prompt").placeholder = "Message Mera AI...";
       $("send").title = "Send message";
-      addMessage("assistant", result.reply, result.assistant_message_id);
+      const assistantRow = addMessage("assistant", result.reply, result.assistant_message_id);
+      if (result.image_data) {
+        const resultImage = document.createElement("img");
+        resultImage.className = "assistant-result-image";
+        resultImage.src = "data:" + (result.image_mime || "image/png") + ";base64," + result.image_data;
+        resultImage.alt = "Edited image result";
+        resultImage.loading = "eager";
+        resultImage.decoding = "async";
+        assistantRow.querySelector(".bubble").append(resultImage);
+        const download = document.createElement("a");
+        download.className = "image-result-download";
+        download.href = resultImage.src;
+        download.download = "mera-ai-edited-image.png";
+        download.textContent = "Download image";
+        assistantRow.querySelector(".bubble").append(download);
+      }
+      assistantRow.scrollIntoView({behavior:"smooth",block:"start"});
       await loadConversations();
     } catch (error) {
       waiting.remove();
@@ -554,7 +570,7 @@ $("chatForm").addEventListener("submit", async event => {
   } finally {
     $("send").disabled = false;
     $("prompt").disabled = false;
-    $("prompt").focus();
+    if (document.activeElement !== $("prompt")) $("prompt").blur();
   }
 });
 document.querySelectorAll(".suggestion").forEach(button => button.addEventListener("click", () => {
