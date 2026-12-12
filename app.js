@@ -500,12 +500,22 @@ $("chatForm").addEventListener("submit", async event => {
   $("prompt").disabled = true;
   try {
     if (!currentConversation) await createConversationForMessage(content);
-    const displayContent = content + (selectedAttachments.length ? "\n\nAttached: " + selectedAttachments.map(f=>f.name).join(", ") : "");
-    const userRow = editingMessageRow || addMessage("user", displayContent, null, selectedAttachments);
+    const attachmentsForSend = selectedAttachments.map(file => ({...file}));
+    const displayContent = content + (attachmentsForSend.length ? "\n\nAttached: " + attachmentsForSend.map(f=>f.name).join(", ") : "");
+    const userRow = editingMessageRow || addMessage("user", displayContent, null, attachmentsForSend);
     if (editingMessageRow) {
       const editedBubble = editingMessageRow.querySelector(".bubble");
       editedBubble.textContent = displayContent;
+      attachmentsForSend.filter(file => file.type && file.type.startsWith("image/") && file.preview).forEach(file => {
+        const image = document.createElement("img");
+        image.className = "user-message-image";
+        image.src = file.preview;
+        image.alt = file.name || "Uploaded image";
+        image.loading = "lazy";
+        editedBubble.append(image);
+      });
     }
+    clearAttachments();
     $("prompt").value = "";
     const waiting = document.createElement("div");
     waiting.className = "msg assistant";
@@ -523,7 +533,7 @@ $("chatForm").addEventListener("submit", async event => {
     try {
       const result = await api("/chat", {
         method: "POST",
-        body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + content : content, attachments: await prepareAttachments(), edit_message_id: editingMessageId })
+        body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + content : content, attachments: attachmentsForSend.map(file => file.type.startsWith("image/") ? {name:file.name,type:file.type,data:file.data} : {name:file.name,type:file.type,text:file.text}), edit_message_id: editingMessageId })
       });
       waiting.remove();
       if (userRow && result.user_message_id) userRow.dataset.messageId = result.user_message_id;
@@ -533,7 +543,6 @@ $("chatForm").addEventListener("submit", async event => {
       $("send").title = "Send message";
       addMessage("assistant", result.reply, result.assistant_message_id);
       await loadConversations();
-      clearAttachments();
     } catch (error) {
       waiting.remove();
       addMessage("assistant", "Maaf kijiye, abhi jawab nahi mil paya: " + error.message);
