@@ -313,6 +313,21 @@ export default {
         return json({reply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
       }
 
+      if (path === "/messages" && request.method === "PATCH") {
+        const body = await request.json();
+        const messageId = String(body.id || "");
+        const content = String(body.content || "").trim();
+        if (!messageId || !content) return json({error:"Message ID and content are required"},400);
+        if (content.length > 12000) return json({error:"Message too long"},413);
+        const target = await env.DB.prepare("SELECT id,conversation_id,created_at,role FROM messages WHERE id=? AND user_id=?").bind(messageId,uid).first();
+        if (!target || target.role !== "user") return json({error:"User message not found"},404);
+        await env.DB.prepare("UPDATE messages SET content=? WHERE id=? AND user_id=?").bind(content,messageId,uid).run();
+        await env.DB.prepare("DELETE FROM messages WHERE user_id=? AND conversation_id=? AND created_at>?").bind(uid,target.conversation_id,target.created_at).run();
+        const title = content.replace(/\\s+/g," ").slice(0,64) || "New Chat";
+        await env.DB.prepare("UPDATE conversations SET title=? WHERE id=? AND user_id=?").bind(title,target.conversation_id,uid).run();
+        return json({updated:true,conversation_id:target.conversation_id});
+      }
+
       if (path === "/messages" && request.method === "GET") {
         const conversationId = url.searchParams.get("conversation_id");
         if (!conversationId) return json({error:"conversation_id required"},400);
