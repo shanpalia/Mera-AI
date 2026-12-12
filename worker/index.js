@@ -354,6 +354,29 @@ export default {
           return json({reply:safeReply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
         }
 
+        const wantsBackgroundRemoval = imageAttachments.length > 0 && /\\b(remove|erase|delete|cut ?out)\\s+(the\\s+)?background\\b|\\bbackground\\s+(remove|hatao|hatana|nikal|delete)\\b|\\btransparent\\s+background\\b|background\\s+ko\\s+(hatao|hataiye|nikalo)|back ?ground\\s+(hatao|remove)|bg\\s+remove|बैकग्राउंड\\s*(हटाओ|हटा दो|हटा दें|हटाना|निकालो)|पृष्ठभूमि\\s*(हटाओ|हटा दो|हटाएं)|background\\s+remove/i.test(message);
+        if (wantsBackgroundRemoval) {
+          try {
+            const imageData = imageAttachments[0].data;
+            const removed = await env.AI.run("bria/rmbg-3.0", {image:imageData, preserve_alpha:true});
+            let resultUrl = removed?.result?.image ?? removed?.image ?? null;
+            if (typeof resultUrl !== "string" || !resultUrl) throw new Error("Background remover returned no image URL");
+            const imageResponse = await fetch(resultUrl);
+            if (!imageResponse.ok) throw new Error("Could not download transparent PNG result");
+            const imageBytes = new Uint8Array(await imageResponse.arrayBuffer());
+            let binary = "";
+            for (let offset=0; offset<imageBytes.length; offset+=0x8000) binary += String.fromCharCode(...imageBytes.subarray(offset,offset+0x8000));
+            const imageResult = btoa(binary);
+            const assistantMessageId = id();
+            const editReply = "Background remove ho gaya hai. PNG transparent background ke saath taiyar hai.";
+            await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",editReply,new Date().toISOString()).run();
+            return json({reply:editReply,image_data:imageResult,image_mime:"image/png",user_message_id:userMessageId,assistant_message_id:assistantMessageId});
+          } catch (error) {
+            console.error("Background removal error",error);
+            return json({error:"Background remove nahi ho paya: " + String(error?.message || error).slice(0,240)},502);
+          }
+        }
+
         const wantsImageEdit = imageAttachments.length > 0 && /\b(edit|change|replace|remove|erase|make|turn|set|enhance|retouch|redesign|background|white background|remove background)\b|बैकग्राउंड|पृष्ठभूमि|सफेद कर|व्हाइट कर|हटा दो|हटा दें|बदल दो|बदल दें|बदलकर|एन्हांस|सुधार दो|सुधारें|सुंदर बना|रंग बदल|चेहरा साफ|धुंधलापन हट|crop|काट दो/i.test(message);
         if (wantsImageEdit) {
           try {
