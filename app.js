@@ -434,7 +434,12 @@ $("chatForm").addEventListener("submit", async event => {
       });
       waiting.remove();
       if (userRow && result.user_message_id) userRow.dataset.messageId = result.user_message_id;
+      editingMessageId = null;
+      editingMessageRow = null;
+      $("prompt").placeholder = "Message Mera AI...";
+      $("send").title = "Send message";
       addMessage("assistant", result.reply, result.assistant_message_id);
+      await loadConversations();
       clearAttachments();
     } catch (error) {
       waiting.remove();
