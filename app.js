@@ -121,6 +121,26 @@ function formatAssistantMessage(value) {
   }).join("");
   return safe.replace(/@@MERACODE(\d+)@@/g, (_, index) => codeBlocks[Number(index)]);
 }
+function openImageViewer(src, alt = "Image preview") {
+  let viewer = document.getElementById("imageViewerModal");
+  if (!viewer) {
+    viewer = document.createElement("div");
+    viewer.id = "imageViewerModal";
+    viewer.className = "image-viewer-modal";
+    viewer.innerHTML = '<button type="button" class="image-viewer-close" aria-label="Close image">×</button><img class="image-viewer-full" alt=""><div class="image-viewer-hint">Click outside or press Esc to close</div>';
+    document.body.append(viewer);
+    viewer.addEventListener("click", event => {
+      if (event.target === viewer || event.target.classList.contains("image-viewer-close")) viewer.classList.remove("open");
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") viewer.classList.remove("open");
+    });
+  }
+  const fullImage = viewer.querySelector(".image-viewer-full");
+  fullImage.src = src;
+  fullImage.alt = alt;
+  viewer.classList.add("open");
+}
 function addMessage(role, content, messageId = null, attachments = []) {
   $("welcome").classList.add("hidden");
   const row = document.createElement("div");
@@ -543,7 +563,6 @@ $("chatForm").addEventListener("submit", async event => {
     focusLatestMessage();
     // The sent photo may finish loading after the first scroll and shift the chat.
     const sentImages = [...userRow.querySelectorAll(".user-message-image")];
-    sentImages.forEach(img => img.classList.add("image-processing"));
     Promise.all(sentImages.map(img => img.decode().catch(() => {}))).then(focusLatestMessage);
     try {
       const wantsBackgroundRemoval = attachmentsForSend.some(file => file.type.startsWith("image/")) &&
@@ -558,29 +577,21 @@ $("chatForm").addEventListener("submit", async event => {
           if (status) status.textContent = label;
         });
         waiting.remove();
-        sentImages.forEach(img => img.classList.remove("image-processing"));
         const assistantRow = addMessage("assistant", "बैकग्राउंड हट गया है। Transparent PNG डाउनलोड करने के लिए इमेज पर क्लिक करें।");
         const resultImage = document.createElement("img");
-        resultImage.className = "assistant-result-image";
+        resultImage.className = "assistant-result-image result-image-arrive";
         resultImage.src = localBackgroundResult;
         resultImage.alt = "Background removed transparent PNG";
         resultImage.loading = "eager";
         resultImage.decoding = "async";
-        resultImage.title = "Click to download transparent PNG";
+        resultImage.title = "Click to view full size";
         resultImage.tabIndex = 0;
         resultImage.setAttribute("role","button");
-        resultImage.setAttribute("aria-label","Download transparent PNG");
-        const downloadPng = () => {
-          const link = document.createElement("a");
-          link.href = localBackgroundResult;
-          link.download = "mera-ai-background-removed.png";
-          document.body.append(link);
-          link.click();
-          link.remove();
-        };
-        resultImage.addEventListener("click", downloadPng);
+        resultImage.setAttribute("aria-label","View full-size image");
+        const showFullImage = () => openImageViewer(resultImage.src, resultImage.alt);
+        resultImage.addEventListener("click", showFullImage);
         resultImage.addEventListener("keydown", event => {
-          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); downloadPng(); }
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showFullImage(); }
         });
         assistantRow.querySelector(".bubble").append(resultImage);
         const focusBackgroundResult = () => assistantRow.scrollIntoView({behavior:"smooth",block:"start"});
@@ -597,7 +608,6 @@ $("chatForm").addEventListener("submit", async event => {
         body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + requestMessage : requestMessage, attachments: attachmentsForSend.map(file => file.type.startsWith("image/") ? {name:file.name,type:file.type,data:file.data} : {name:file.name,type:file.type,text:file.text}), edit_message_id: editingMessageId })
       });
       waiting.remove();
-      sentImages.forEach(img => img.classList.remove("image-processing"));
       if (userRow && result.user_message_id) userRow.dataset.messageId = result.user_message_id;
       editingMessageId = null;
       editingMessageRow = null;
@@ -612,19 +622,15 @@ $("chatForm").addEventListener("submit", async event => {
         resultImage.loading = "eager";
         resultImage.decoding = "async";
         assistantRow.querySelector(".bubble").append(resultImage);
-        resultImage.title = "Click to download transparent PNG";
+        resultImage.title = "Click to view full size";
         resultImage.tabIndex = 0;
         resultImage.setAttribute("role","button");
-        resultImage.setAttribute("aria-label","Download transparent PNG");
-        const downloadPng = () => {
-          const link = document.createElement("a");
-          link.href = localBackgroundResult;
-          link.download = "mera-ai-background-removed.png";
-          document.body.append(link);
-          link.click();
-          link.remove();
-        };
-        resultImage.addEventListener("click", downloadPng);
+        resultImage.setAttribute("aria-label","View full-size image");
+        const showFullImage = () => openImageViewer(resultImage.src, resultImage.alt);
+        resultImage.addEventListener("click", showFullImage);
+        resultImage.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showFullImage(); }
+        });
       }
       if (result.image_data) {
         const resultImage = document.createElement("img");
@@ -634,23 +640,16 @@ $("chatForm").addEventListener("submit", async event => {
         resultImage.loading = "eager";
         resultImage.decoding = "async";
         assistantRow.querySelector(".bubble").append(resultImage);
-        resultImage.title = "Click to download image";
+        resultImage.title = "Click to view full size";
         resultImage.tabIndex = 0;
         resultImage.setAttribute("role","button");
-        resultImage.setAttribute("aria-label","Download edited image");
-        const downloadEditedImage = () => {
-          const link = document.createElement("a");
-          link.href = resultImage.src;
-          link.download = "mera-ai-edited-image.png";
-          document.body.append(link);
-          link.click();
-          link.remove();
-        };
-        resultImage.addEventListener("click", downloadEditedImage);
+        resultImage.setAttribute("aria-label","View full-size image");
+        const showFullImage = () => openImageViewer(resultImage.src, resultImage.alt);
+        resultImage.addEventListener("click", showFullImage);
         resultImage.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            downloadEditedImage();
+            showFullImage();
           }
         });
       }
@@ -661,7 +660,6 @@ $("chatForm").addEventListener("submit", async event => {
       await loadConversations();
     } catch (error) {
       waiting.remove();
-      sentImages.forEach(img => img.classList.remove("image-processing"));
       addMessage("assistant", "Maaf kijiye, abhi jawab nahi mil paya: " + error.message);
     }
   } finally {
