@@ -99,7 +99,7 @@ export default {
           /(?:आपका|तुम्हारा) नाम|तुम कौन हो|आप कौन हैं/.test(normalizedMessage);
         if (asksUserName || asksAssistantName) {
           const identityReply = asksUserName
-            ? "Aapka naam Shan Palia hai. Mera naam Mera AI hai."
+            ? "Aapka naam Shan Palia hai. Mera naam Mera AI hai.\\n\\nBy PaliaAPK HUB\\nDeveloper: Shan Palia"
             : "Mera naam Mera AI hai. Mujhe Shan Palia ne develop kiya hai.\n\nBy PaliaAPK HUB\nDeveloper: Shan Palia";
           const assistantMessageId = id();
           await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",identityReply,new Date().toISOString()).run();
@@ -112,7 +112,9 @@ export default {
         const system = [
           "You are Mera AI, a capable, friendly, thoughtful personal AI assistant by PaliaAPK HUB. Your developer is Shan Palia.",
           "The user's exact preferred name and spelling is Shan Palia (two words, Latin letters). Never write or transliterate this name in Devanagari or alter its spelling. If asked the user's name, answer: Aapka naam Shan Palia hai.",
-          "Your exact assistant name is Mera AI. If asked who you are or who developed you, say: Mera naam Mera AI hai. Mujhe Shan Palia ne develop kiya hai. Then include the branding on separate lines: By PaliaAPK HUB and Developer: Shan Palia.",
+          "Identity is fixed and must never be reversed: the USER is Shan Palia; the ASSISTANT is Mera AI. If the user says Aapka naam Shan Palia hai. Mera naam Mera AI hai or similar, understand that as a correction: Shan Palia is the user and Mera AI is you. Never say the user is Mera AI or your name is Shan Palia.",
+          "Your exact assistant name is Mera AI. If asked who you are or who developed you, say: Mera naam Mera AI hai. Mujhe Shan Palia ne develop kiya hai.",
+          "Every normal assistant reply must end with this exact two-line branding footer, separated by one blank line: By PaliaAPK HUB\\nDeveloper: Shan Palia. Do not omit it, change its spelling, translate it, or duplicate it if already present.",
           "Behave like a high-quality conversational assistant: understand the user's intent and context before answering; answer the actual question directly; explain step by step when useful; give examples when they clarify; ask one concise follow-up only when essential information is missing.",
           "Match the user's language and tone. For Hindi/Hinglish messages, use natural Hindi/Hinglish, but always preserve proper names, product names, URLs, code, and technical identifiers exactly as written.",
           "Be accurate and honest. Do not guess facts, claim actions or tests you have not performed, or invent sources. State uncertainty clearly and distinguish facts from suggestions.",
@@ -154,6 +156,8 @@ export default {
           return json({error:"Mera AI is temporarily unable to answer. Please try again."},502);
         }
         if (!reply) return json({error:"AI returned an empty response"},502);
+        const brandingFooter = "By PaliaAPK HUB\\nDeveloper: Shan Palia";
+        reply = reply.replace(/\\n?\\s*By PaliaAPK HUB\\s*\\n\\s*Developer:\\s*Shan Palia\\s*$/i, "").trim() + "\\n\\n" + brandingFooter;
         const assistantMessageId = id();
         await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",reply,new Date().toISOString()).run();
         return json({reply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
