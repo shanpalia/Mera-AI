@@ -205,7 +205,10 @@ export default {
           ...previous.results.reverse()
             .filter(item => item.role === "user" || item.role === "assistant")
             .map(item => ({role:item.role,content:item.content})),
-          {role:"user",content:imageAttachments.length ? [\n            {type:"text",text:message || "Please describe this image."},\n            ...imageAttachments.map(item => ({type:"image_url",image_url:{url:item.data}}))\n          ] : message}
+          {role:"user",content:imageAttachments.length ? [
+            {type:"text",text:message || "Please describe this image."},
+            ...imageAttachments.map(item => ({type:"image_url",image_url:{url:item.data}}))
+          ] : message}
         ];
 
         let searchSources = [];
