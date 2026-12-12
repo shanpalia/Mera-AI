@@ -178,6 +178,7 @@ function addMessage(role, content, messageId = null, attachments = []) {
       editingMessageId = row.dataset.messageId;
       editingMessageRow = row;
       $("prompt").value = content;
+      updateSendState();
       $("prompt").focus();
       $("prompt").placeholder = "Edit your message...";
       $("send").title = "Update message";
@@ -534,6 +535,7 @@ $("chatForm").addEventListener("submit", async event => {
     waitingBubble.innerHTML = '<span class="thinking-label">Thinking</span><span class="thinking-dots" aria-label="Thinking"><i></i><i></i><i></i></span>';
     waiting.append(waitingAvatar, waitingBubble);
     $("messages").append(waiting);
+    waiting.scrollIntoView({behavior:"smooth",block:"end"});
     $("messages").scrollTop = $("messages").scrollHeight;
     try {
       const result = await api("/chat", {
@@ -582,13 +584,14 @@ $("chatForm").addEventListener("submit", async event => {
       addMessage("assistant", "Maaf kijiye, abhi jawab nahi mil paya: " + error.message);
     }
   } finally {
-    $("send").disabled = false;
     $("prompt").disabled = false;
+    updateSendState();
     if (document.activeElement !== $("prompt")) $("prompt").blur();
   }
 });
 document.querySelectorAll(".suggestion").forEach(button => button.addEventListener("click", () => {
   $("prompt").value = button.dataset.prompt;
+  updateSendState();
   $("prompt").focus();
 }));
 
@@ -598,10 +601,18 @@ function clearAttachments() {
   $("attachmentTray").classList.add("hidden");
   $("fileInput").value = "";
 }
+function updateSendState() {
+  const hasContent = Boolean($("prompt").value.trim() || selectedAttachments.length);
+  $("send").disabled = !hasContent || $("prompt").disabled;
+  $("send").setAttribute("aria-disabled", String($("send").disabled));
+}
+$("prompt").addEventListener("input", updateSendState);
+
 function renderAttachments() {
   const tray = $("attachmentTray");
   tray.replaceChildren();
   tray.classList.toggle("hidden", !selectedAttachments.length);
+  updateSendState();
   selectedAttachments.forEach((file,index) => {
     const chip = document.createElement("div");
     chip.className = "attachment-chip";
