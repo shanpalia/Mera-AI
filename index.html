@@ -80,10 +80,19 @@
       </section>
       <form id="chatForm" class="composer-wrap">
         <div class="composer">
-          <button id="attachButton" class="attach-button" type="button" aria-label="Attach a file or image" title="Attach files or images">＋</button>
-          <input id="fileInput" type="file" accept="image/*,.txt,.md,.csv,.json" multiple hidden />
+          <div class="attach-wrap">
+            <button id="attachButton" class="attach-button" type="button" aria-label="Attach files" title="Attach files">＋</button>
+            <div id="attachMenu" class="attach-menu hidden">
+              <button type="button" id="pickPhoto" class="attach-option"><span class="attach-option-icon photo-icon">▧</span><span><b>Photos</b><small>Upload images</small></span></button>
+              <button type="button" id="pickVideo" class="attach-option"><span class="attach-option-icon video-icon">▶</span><span><b>Videos</b><small>Choose a video</small></span></button>
+              <button type="button" id="pickFile" class="attach-option"><span class="attach-option-icon file-icon">▤</span><span><b>Files</b><small>Documents and text files</small></span></button>
+            </div>
+          </div>
+          <input id="photoInput" type="file" accept="image/*" multiple hidden />
+          <input id="videoInput" type="file" accept="video/*" multiple hidden />
+          <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.pdf" multiple hidden />
           <textarea id="prompt" rows="1" placeholder="Message Mera AI..." aria-label="Message Mera AI"></textarea>
-          <button id="send" class="send" type="submit" aria-label="Send message">↑</button>
+          <button id="send" class="send" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
         </div>
         <div id="attachmentTray" class="attachment-tray hidden"></div>
         <p class="disclaimer">Mera AI can make mistakes. Check important information.</p>
