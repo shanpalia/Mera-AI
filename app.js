@@ -700,19 +700,22 @@ async function processBackgroundAttachment(file, onStatus = () => {}) {
   // Keep the original upload for background removal; the compressed copy is only for normal chat uploads.
   const sourceData = file.originalData || file.data;
   const originalBlob = await (await fetch(sourceData)).blob();
-  const bitmap = await createImageBitmap(originalBlob);
+  // Decode with the browser's EXIF orientation handling, then re-encode to PNG.
+  // This bakes the correct orientation into pixels and strips EXIF metadata before
+  // background removal, preventing portrait photos from being returned sideways.
+  const bitmap = await createImageBitmap(originalBlob, {imageOrientation:"from-image"});
   const maxSide = 2000;
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  let sourceBlob = originalBlob;
-  if (scale < 1) {
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    sourceBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-    if (!sourceBlob) throw new Error("Photo prepare nahi ho payi.");
-  }
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d", {alpha:false});
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
+  const sourceBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+  if (!sourceBlob) throw new Error("Photo prepare nahi ho payi.");
   onStatus("Removing background with enhanced AI…");
   const transparentBlob = await removeBackground(sourceBlob, {
     model: "isnet",
