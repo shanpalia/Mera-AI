@@ -37,6 +37,7 @@
     <aside class="sidebar">
       <div class="side-brand"><div class="brand-mark small">M</div><div><b>Mera AI</b><small>Your Personal AI</small></div></div>
       <button id="newChat" class="new-chat">＋ New chat</button>
+      <button id="openMemories" class="new-chat memory-nav">✧ Memory Manager</button>
       <p class="side-label">RECENT CHATS</p>
       <div id="chatList" class="chat-list"></div>
       <div class="side-bottom">
@@ -69,6 +70,16 @@
       </form>
       <footer>By PaliaAPK HUB <span>•</span> Developer by ShanPalia</footer>
     </main>
+  </div>
+  <div id="memoryModal" class="memory-modal hidden" role="dialog" aria-modal="true" aria-labelledby="memoryTitle">
+    <section class="memory-panel">
+      <header class="memory-head"><div><p class="eyebrow">PERSONALIZATION</p><h2 id="memoryTitle">Memory Manager</h2><p class="muted">Mera AI द्वारा याद रखी गई बातें यहाँ देखें और मैनेज करें।</p></div><button id="closeMemories" class="memory-close" aria-label="Close">×</button></header>
+      <form id="memoryForm" class="memory-form"><textarea id="memoryInput" rows="3" maxlength="10000" placeholder="नई memory लिखें… जैसे: मुझे जवाब हिंदी में पसंद हैं।" required></textarea><button id="memorySave" class="primary" type="submit">＋ Save memory</button></form>
+      <p id="memoryStatus" class="memory-status" role="status"></p>
+      <div class="memory-list-head"><b>Saved memories</b><button id="refreshMemories" class="text-button" type="button">Refresh</button></div>
+      <div id="memoryList" class="memory-list"></div>
+      <p class="memory-note">आप केवल अपनी memories देख और बदल सकते हैं। हटाई गई memory आगे के AI जवाबों में उपयोग नहीं होगी।</p>
+    </section>
   </div>
   <script type="module" src="./app.js"></script>
 </body>
