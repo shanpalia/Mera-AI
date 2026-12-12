@@ -363,3 +363,16 @@
  .attach-menu{width:225px;left:0}
  .send{width:40px;height:40px;flex-basis:40px;border-radius:13px}
 }
+
+
+/* Voice input control */
+.voice-button{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:12px;background:#edf7f1;color:#167451;display:grid;place-items:center;transition:background .15s,transform .15s}
+.voice-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.voice-button:hover{background:#dff1e6;transform:translateY(-1px)}
+.voice-button.listening{background:#fee9e7;color:#c0443c;box-shadow:0 0 0 4px #fce5e2}
+.voice-button:disabled{opacity:.45;cursor:not-allowed}
+.plugin-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.plugin-brand-icon{width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:#20252b;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;letter-spacing:-1px}
+.plugin-connect{border:1px solid #d8e7de;border-radius:10px;background:#fff;color:#176e4f;padding:9px 13px;font-size:12px;font-weight:700;white-space:nowrap}
+.plugin-connect:hover{background:#edf7f1}
+@media(max-width:700px){.voice-button{width:35px;height:35px;flex-basis:35px}}
