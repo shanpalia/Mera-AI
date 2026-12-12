@@ -289,7 +289,7 @@ async function prepareAttachments() {
     ? {name:file.name,type:file.type,data:file.data}
     : {name:file.name,type:file.type,text:file.text});
 }
-\n$("prompt").addEventListener("keydown", event => {
+$("prompt").addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
     $("chatForm").requestSubmit();
