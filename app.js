@@ -89,6 +89,8 @@ function showApp(user, role) {
   $("authView").classList.add("hidden");
   $("authView").classList.remove("login-gate");
   $("appView").classList.remove("hidden");
+  $("guestLogin").classList.add("hidden");
+  $("logout").classList.remove("hidden");
   $("userEmail").textContent = maskEmail(user.email);
   $("avatar").textContent = (user.email || "U").charAt(0).toUpperCase();
   $("userRole").textContent = role === "admin" ? "Administrator" : "User account";
@@ -283,6 +285,13 @@ $("aboutButton").addEventListener("click", () => {
 });
 document.addEventListener("click", event => {
   if (!$("moreMenu").contains(event.target) && !$("moreButton").contains(event.target)) $("moreMenu").classList.add("hidden");
+});
+$("guestLogin").addEventListener("click", () => {
+  setMode("login");
+  $("authView").classList.remove("hidden");
+  $("authView").classList.add("login-gate");
+  $("authMessage").textContent = "";
+  $("email").focus();
 });
 $("logout").addEventListener("click", () => signOut(auth));
 $("chatForm").addEventListener("submit", async event => {
@@ -594,6 +603,8 @@ onAuthStateChanged(auth, async user => {
     $("authView").classList.add("hidden");
     $("authView").classList.remove("login-gate");
     $("appView").classList.remove("hidden");
+    $("guestLogin").classList.remove("hidden");
+    $("logout").classList.add("hidden");
     $("userEmail").textContent = "Guest";
     $("avatar").textContent = "G";
     $("userRole").textContent = "Login to save chats";
