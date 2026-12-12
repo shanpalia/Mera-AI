@@ -138,7 +138,7 @@ export default {
         if (!conversation) return json({error:"Conversation not found"},404);
         const existingCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM messages WHERE user_id=? AND conversation_id=?").bind(uid,conversationId).first();
         if (!existingCount?.total) {
-          const chatTitle = message.replace(/\\s+/g," ").trim().slice(0,64) || "New Chat";
+          const chatTitle = message.replace(/\s+/g," ").trim().slice(0,64) || "New Chat";
           await env.DB.prepare("UPDATE conversations SET title=? WHERE id=? AND user_id=?").bind(chatTitle,conversationId,uid).run();
         }
 
