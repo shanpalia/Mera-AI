@@ -554,12 +554,25 @@ $("chatForm").addEventListener("submit", async event => {
         resultImage.loading = "eager";
         resultImage.decoding = "async";
         assistantRow.querySelector(".bubble").append(resultImage);
-        const download = document.createElement("a");
-        download.className = "image-result-download";
-        download.href = resultImage.src;
-        download.download = "mera-ai-edited-image.png";
-        download.textContent = "Download image";
-        assistantRow.querySelector(".bubble").append(download);
+        resultImage.title = "Click to download image";
+        resultImage.tabIndex = 0;
+        resultImage.setAttribute("role","button");
+        resultImage.setAttribute("aria-label","Download edited image");
+        const downloadEditedImage = () => {
+          const link = document.createElement("a");
+          link.href = resultImage.src;
+          link.download = "mera-ai-edited-image.png";
+          document.body.append(link);
+          link.click();
+          link.remove();
+        };
+        resultImage.addEventListener("click", downloadEditedImage);
+        resultImage.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            downloadEditedImage();
+          }
+        });
       }
       assistantRow.scrollIntoView({behavior:"smooth",block:"start"});
       await loadConversations();
