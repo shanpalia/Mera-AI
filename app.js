@@ -79,11 +79,17 @@ async function api(path, options = {}) {
   if (!response.ok) throw new Error(data.error || "API request failed (" + response.status + ")");
   return data;
 }
+function maskEmail(email) {
+  if (!email || !email.includes("@")) return email || "Mera AI User";
+  const [name,domain] = email.split("@");
+  const visible = name.length <= 2 ? name.charAt(0) : name.slice(0,2);
+  return visible + "••••@" + domain;
+}
 function showApp(user, role) {
   $("authView").classList.add("hidden");
   $("authView").classList.remove("login-gate");
   $("appView").classList.remove("hidden");
-  $("userEmail").textContent = user.email || "Mera AI User";
+  $("userEmail").textContent = maskEmail(user.email);\n  $("userEmail").title = user.email || "";
   $("avatar").textContent = (user.email || "U").charAt(0).toUpperCase();
   $("userRole").textContent = role === "admin" ? "Administrator" : "User account";
   $("rolePill").textContent = role.toUpperCase();
@@ -227,7 +233,7 @@ $("chatForm").addEventListener("submit", async event => {
     try {
       const result = await api("/chat", {
         method: "POST",
-        body: JSON.stringify({ conversation_id: currentConversation, message: content, attachments: await prepareAttachments() })
+        body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + content : content, attachments: await prepareAttachments() })
       });
       waiting.remove();
       addMessage("assistant", result.reply);
@@ -314,6 +320,63 @@ $("prompt").addEventListener("keydown", event => {
   }
 });
 
+
+
+const LIBRARY_DB = "mera-ai-library";
+function openLibraryDB() {
+  return new Promise((resolve,reject) => {
+    const request = indexedDB.open(LIBRARY_DB,1);
+    request.onupgradeneeded = () => request.result.createObjectStore("files",{keyPath:"id"});
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function libraryRequest(mode, action) {
+  const db = await openLibraryDB();
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction("files",mode);
+    const store = tx.objectStore("files");
+    const req = action(store);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+    tx.oncomplete = () => db.close();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function renderLibrary() {
+  const list = $("libraryList");
+  list.textContent = "Loading files…";
+  try {
+    const files = await libraryRequest("readonly", store => store.getAll());
+    list.replaceChildren();
+    if (!files.length) { list.textContent = "Library abhi khaali hai. Upar se files upload karein."; return; }
+    files.sort((a,b)=>b.savedAt-a.savedAt).forEach(file => {
+      const card = document.createElement("article"); card.className="memory-card library-file";
+      const info = document.createElement("div");
+      const name = document.createElement("b"); name.textContent=file.name;
+      const meta = document.createElement("p"); meta.className="memory-empty"; meta.textContent=(file.type||"File")+" · "+(file.size/1024).toFixed(1)+" KB";
+      info.append(name,meta);
+      const actions=document.createElement("div"); actions.className="memory-actions";
+      const download=document.createElement("button"); download.className="memory-save"; download.textContent="Download";
+      download.addEventListener("click",()=>{const url=URL.createObjectURL(file.blob);const a=document.createElement("a");a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+      const del=document.createElement("button");del.className="memory-delete";del.textContent="Delete";
+      del.addEventListener("click",async()=>{await libraryRequest("readwrite",s=>s.delete(file.id));await renderLibrary();});
+      actions.append(download,del);card.append(info,actions);list.append(card);
+    });
+  } catch(error) { list.textContent="Library error: "+error.message; }
+}
+$("libraryInput").addEventListener("change",async event=>{
+  const files=[...event.target.files];
+  for(const file of files){
+    if(file.size>15*1024*1024){$("libraryStatus").textContent=file.name+" 15 MB se badi hai.";continue;}
+    try{
+      await libraryRequest("readwrite",store=>store.put({id:crypto.randomUUID(),name:file.name,type:file.type,size:file.size,savedAt:Date.now(),blob:file}));
+      $("libraryStatus").textContent="File Library mein save ho gayi.";
+    }catch(error){$("libraryStatus").textContent="Save nahi hua: "+error.message;}
+  }
+  event.target.value=""; await renderLibrary();
+});
+$("libraryRefresh").addEventListener("click",renderLibrary);
 
 function memoryStatus(message, error = false) {
   $("memoryStatus").textContent = message;
@@ -402,7 +465,7 @@ onAuthStateChanged(auth, async user => {
     $("authView").classList.add("hidden");
     $("authView").classList.remove("login-gate");
     $("appView").classList.remove("hidden");
-    $("userEmail").textContent = "Guest";
+    $("userEmail").textContent = "Guest";\n    $("userEmail").title = "";
     $("avatar").textContent = "G";
     $("userRole").textContent = "Login to save chats";
     $("rolePill").textContent = "GUEST";
