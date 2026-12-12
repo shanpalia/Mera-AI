@@ -45,37 +45,48 @@ function needsInternetSearch(message) {
 
 async function runTavilySearch(env, query, isNews) {
   if (!env.TAVILY_API_KEY) throw new Error("TAVILY_API_KEY secret is not configured");
+  const today = new Date().toISOString().slice(0, 10);
   const payload = {
     api_key: env.TAVILY_API_KEY,
-    query,
-    search_depth: "basic",
+    query: isNews ? query + " India news published on " + today : query,
+    search_depth: isNews ? "advanced" : "basic",
     topic: isNews ? "news" : "general",
-    max_results: 5,
-    include_answer: true,
+    max_results: 8,
+    include_answer: false,
     include_raw_content: false,
     include_published_date: true
   };
-  if (isNews) payload.days = /\\b(today|tonight|breaking|right now)\\b|आज|अभी/i.test(query) ? 1 : 7;
-  else if (/\\b(today|right now|current|latest|now)\\b|आज|अभी|ताज़ा|ताजा/i.test(query)) payload.time_range = "week";
+  if (isNews) {
+    payload.start_date = today;
+    payload.end_date = today;
+    payload.filter_by_published_date = true;
+    payload.include_domains = [
+      "thehindu.com", "indianexpress.com", "hindustantimes.com",
+      "ndtv.com", "timesofindia.indiatimes.com", "reuters.com",
+      "pib.gov.in", "theprint.in", "indiatoday.in", "livemint.com"
+    ];
+  } else if (/\\b(today|right now|current|latest|now)\\b|आज|अभी|ताज़ा|ताजा/i.test(query)) {
+    payload.time_range = "week";
+  }
   const response = await fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(15000)
+    signal: AbortSignal.timeout(20000)
   });
   if (!response.ok) throw new Error("Tavily search returned " + response.status);
   const data = await response.json();
-  const results = (data.results || []).slice(0, 5).map(item => ({
-    title: item.title || "",
-    url: item.url || "",
-    published_date: item.published_date || null,
-    content: item.content || ""
+  const results = (data.results || []).filter(item => {
+    if (!item.url || !item.title || !item.published_date) return false;
+    if (isNews && String(item.published_date).slice(0, 10) !== today) return false;
+    const host = new URL(item.url).hostname.toLowerCase();
+    if (/youtube\\.com|youtu\\.be|instagram\\.com|facebook\\.com|x\\.com|twitter\\.com|tiktok\\.com/.test(host)) return false;
+    return true;
+  }).slice(0, 5).map(item => ({
+    title: item.title, url: item.url,
+    published_date: item.published_date, content: item.content || ""
   }));
-  return {
-    answer: data.answer || "",
-    results,
-    sources: [...new Set(results.map(item => item.url).filter(Boolean))]
-  };
+  return { answer: data.answer || "", results, sources: [...new Set(results.map(item => item.url))] };
 }
 
 const id = () => crypto.randomUUID();
@@ -188,7 +199,7 @@ export default {
                 (item.published_date ? " (Published: " + item.published_date + ")" : "") +
                 "\nURL: " + item.url + "\n" + item.content)
             ].filter(Boolean).join("\n\n");
-            messages[0].content += "\n\nFor this question, use the live search results below. Prioritize recent, directly relevant articles. Mention publication dates when available. Do not use undated or old generic archive/category pages as if they were today's news. If results are stale or insufficient, say so honestly. Cite only URLs listed in these results.\n\n" + searchContext;
+            messages[0].content += "\n\nFor this question, use the live search results below. For today's news, report only results whose published date exactly matches today's date. If the result list is empty, explicitly say Tavily found no verified articles for today's date. Do not substitute YouTube videos, social posts, homepages, archives, category pages, or older articles. Never invent headlines, dates, or URLs. Cite only exact article URLs listed in these results.\n\n" + searchContext;
           } catch (error) {
             console.error("Tavily search error", error);
             searchFailed = true;
