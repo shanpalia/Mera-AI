@@ -675,25 +675,27 @@ document.querySelectorAll(".suggestion").forEach(button => button.addEventListen
 async function processBackgroundAttachment(file, onStatus = () => {}) {
   onStatus("Loading background-removal AI…");
   const { removeBackground } = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
-  onStatus("Optimizing photo…");
-  const originalBlob = await (await fetch(file.data)).blob();
+  onStatus("Preparing original photo…");
+  // Keep the original upload for background removal; the compressed copy is only for normal chat uploads.
+  const sourceData = file.originalData || file.data;
+  const originalBlob = await (await fetch(sourceData)).blob();
   const bitmap = await createImageBitmap(originalBlob);
-  const maxSide = 1280;
+  const maxSide = 2000;
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d", {alpha:false});
-  context.drawImage(bitmap, 0, 0, width, height);
+  let sourceBlob = originalBlob;
+  if (scale < 1) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    sourceBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    if (!sourceBlob) throw new Error("Photo prepare nahi ho payi.");
+  }
   bitmap.close();
-  const optimizedBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.86));
-  if (!optimizedBlob) throw new Error("Photo optimize nahi ho payi.");
-  onStatus("Removing background…");
-  const resultBlob = await removeBackground(optimizedBlob, {
+  onStatus("Removing background with high-quality AI…");
+  const resultBlob = await removeBackground(sourceBlob, {
     model: "isnet_fp16",
-    output: { format: "image/png", quality: 0.9 }
+    output: { format: "image/png", quality: 1 }
   });
   onStatus("Finishing PNG…");
   const dataUrl = await new Promise((resolve, reject) => {
@@ -866,7 +868,8 @@ async function handlePickedFiles(event, kind) {
           uploadName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
         }
         const dataUrl = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(uploadBlob);});
-        selectedAttachments.push({name:uploadName,type:uploadType,size:uploadBlob.size,data:dataUrl,preview:dataUrl});
+        const originalData = image ? await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);}) : null;
+        selectedAttachments.push({name:uploadName,type:uploadType,size:uploadBlob.size,data:dataUrl,preview:dataUrl,...(originalData ? {originalData} : {})});
       } else {
         const text = pdfFile ? await extractPdfText(file) : await file.text();
         selectedAttachments.push({name:file.name,type:pdfFile ? "application/pdf" : file.type,size:file.size,text,preview:""});
