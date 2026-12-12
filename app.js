@@ -90,7 +90,6 @@ function showApp(user, role) {
   $("authView").classList.remove("login-gate");
   $("appView").classList.remove("hidden");
   $("userEmail").textContent = maskEmail(user.email);
-  $("userEmail").title = user.email || "";
   $("avatar").textContent = (user.email || "U").charAt(0).toUpperCase();
   $("userRole").textContent = role === "admin" ? "Administrator" : "User account";
   $("rolePill").textContent = role.toUpperCase();
@@ -477,7 +476,6 @@ onAuthStateChanged(auth, async user => {
     $("authView").classList.remove("login-gate");
     $("appView").classList.remove("hidden");
     $("userEmail").textContent = "Guest";
-    $("userEmail").title = "";
     $("avatar").textContent = "G";
     $("userRole").textContent = "Login to save chats";
     $("rolePill").textContent = "GUEST";
