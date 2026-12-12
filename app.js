@@ -322,7 +322,7 @@ async function handlePickedFiles(event, kind) {
   const files = [...event.target.files];
   for (const file of files) {
     const image = file.type.startsWith("image/");
-    const textFile = /^(text\/|application\/json)/i.test(file.type) || /\.(txt|md|csv,json|pdf)$/i.test(file.name);
+    const textFile = /^(text\/|application\/json)/i.test(file.type) || /\.(txt|md|csv|json)$/i.test(file.name);
     if (kind === "photo" && !image) { alert("Please choose an image file."); continue; }
     if (kind === "file" && !textFile) { alert("Abhi TXT, MD, CSV aur JSON files supported hain. PDF support abhi nahi hai."); continue; }
     if (!image && !textFile) { alert("Unsupported file type."); continue; }
