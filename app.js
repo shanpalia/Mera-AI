@@ -183,6 +183,7 @@ $("libraryButton").addEventListener("click", async () => {
   await renderLibrary();
 });
 $("pluginsButton").addEventListener("click", () => $("pluginsModal").classList.remove("hidden"));
+$("githubConnect").addEventListener("click", () => alert("GitHub connect karne ke liye Mera AI ka GitHub OAuth App Client ID configure karna zaroori hai. Client ID milte hi secure GitHub Device Login flow connect kar dunga."));
 $("closeLibrary").addEventListener("click", () => $("libraryModal").classList.add("hidden"));
 $("closePlugins").addEventListener("click", () => $("pluginsModal").classList.add("hidden"));
 $("libraryModal").addEventListener("click", event => { if(event.target === $("libraryModal")) $("libraryModal").classList.add("hidden"); });
@@ -190,6 +191,55 @@ $("pluginsModal").addEventListener("click", event => { if(event.target === $("pl
 const webSearchEnabled = () => localStorage.getItem("mera_ai_web_search") === "true";
 $("webSearchToggle").checked = webSearchEnabled();
 $("webSearchStatus").textContent = webSearchEnabled() ? "Enabled" : "Off";
+
+// Voice input: browser speech recognition (no audio is uploaded).
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let speechRecognition = null;
+let isListening = false;
+if (!SpeechRecognition) {
+  $("voiceButton").disabled = true;
+  $("voiceButton").title = "Voice input is not supported in this browser. Try Chrome.";
+} else {
+  speechRecognition = new SpeechRecognition();
+  speechRecognition.lang = "hi-IN";
+  speechRecognition.continuous = true;
+  speechRecognition.interimResults = true;
+  let finalTranscript = "";
+  speechRecognition.onstart = () => {
+    isListening = true;
+    finalTranscript = "";
+    $("voiceButton").classList.add("listening");
+    $("voiceButton").title = "Listening… click to stop";
+    $("prompt").placeholder = "Mera AI sun raha hai…";
+  };
+  speechRecognition.onresult = event => {
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const text = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalTranscript += text;
+      else interim += text;
+    }
+    $("prompt").value = [finalTranscript, interim].filter(Boolean).join(" ").trim();
+    $("prompt").dispatchEvent(new Event("input", {bubbles:true}));
+  };
+  speechRecognition.onerror = event => {
+    if (event.error !== "no-speech" && event.error !== "aborted") alert("Voice input: " + event.error);
+  };
+  speechRecognition.onend = () => {
+    isListening = false;
+    $("voiceButton").classList.remove("listening");
+    $("voiceButton").title = "Speak to type";
+    $("prompt").placeholder = "Message Mera AI...";
+  };
+  $("voiceButton").addEventListener("click", () => {
+    if (isListening) speechRecognition.stop();
+    else {
+      try { speechRecognition.start(); }
+      catch (error) { alert("Microphone start nahi ho paya. Browser permission check karein."); }
+    }
+  });
+}
+
 $("webSearchToggle").addEventListener("change", event => {
   localStorage.setItem("mera_ai_web_search", String(event.target.checked));
   $("webSearchStatus").textContent = event.target.checked ? "Enabled" : "Off";
