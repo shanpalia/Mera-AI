@@ -522,11 +522,15 @@ $("chatForm").addEventListener("submit", async event => {
     waiting.dataset.waiting = "true";
     const waitingAvatar = document.createElement("div");
     waitingAvatar.className = "msg-avatar";
-    waitingAvatar.textContent = "M";
+    const waitingIcon = document.createElement("img");
+    waitingIcon.src = "./icon.webp?v=4";
+    waitingIcon.alt = "Mera AI";
+    waitingIcon.className = "thinking-avatar-icon";
+    waitingAvatar.append(waitingIcon);
     const waitingBubble = document.createElement("div");
     waitingBubble.className = "bubble";
     waitingBubble.classList.add("thinking-bubble");
-    waitingBubble.innerHTML = '<span class="thinking-label">Mera AI soch raha hai</span><span class="thinking-dots" aria-label="Thinking"><i></i><i></i><i></i></span>';
+    waitingBubble.innerHTML = '<span class="thinking-label">Thinking</span><span class="thinking-dots" aria-label="Thinking"><i></i><i></i><i></i></span>';
     waiting.append(waitingAvatar, waitingBubble);
     $("messages").append(waiting);
     $("messages").scrollTop = $("messages").scrollHeight;
