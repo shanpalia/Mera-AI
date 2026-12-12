@@ -354,6 +354,40 @@ export default {
           return json({reply:safeReply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
         }
 
+        const wantsImageEdit = imageAttachments.length > 0 && /\b(edit|change|replace|remove|erase|make|turn|set|enhance|retouch|redesign|background|white background|remove background)\b|बैकग्राउंड|पृष्ठभूमि|सफेद कर|व्हाइट कर|हटा दो|हटा दें|बदल दो|बदल दें|बदलकर|एन्हांस|सुधार दो|सुधारें|सुंदर बना|रंग बदल|चेहरा साफ|धुंधलापन हट|crop|काट दो/i.test(message);
+        if (wantsImageEdit) {
+          try {
+            const imageData = imageAttachments[0].data;
+            const match = imageData.match(/^data:(image\/(?:png|jpeg|webp));base64,([\s\S]+)$/i);
+            if (!match) return json({error:"Image editing supports PNG, JPG, or WEBP images."},400);
+            const bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0));
+            const editForm = new FormData();
+            editForm.append("prompt", "Edit the provided image according to this instruction: " + (message || "Improve the image naturally") + ". Preserve the original subject identity, pose, clothing, and important details unless the user explicitly asks to change them. Produce a clean, high-quality realistic result.");
+            editForm.append("input_image_0", new Blob([bytes], {type:match[1]}), "input." + (match[1].includes("jpeg") ? "jpg" : match[1].split("/")[1]));
+            editForm.append("width", "1024");
+            editForm.append("height", "1024");
+            const serialized = new Response(editForm);
+            const edited = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+              multipart:{body:serialized.body,contentType:serialized.headers.get("content-type")}
+            });
+            let imageResult = edited?.image ?? edited?.result?.image ?? edited?.output?.image ?? null;
+            if (imageResult instanceof Uint8Array) {
+              let binary = "";
+              for (let offset=0; offset<imageResult.length; offset+=0x8000) binary += String.fromCharCode(...imageResult.subarray(offset,offset+0x8000));
+              imageResult = btoa(binary);
+            }
+            if (typeof imageResult !== "string" || !imageResult.length) throw new Error("Image model returned no image data");
+            if (imageResult.startsWith("data:")) imageResult = imageResult.split(",")[1];
+            const assistantMessageId = id();
+            const editReply = "आपकी edited image तैयार है।";
+            await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",editReply,new Date().toISOString()).run();
+            return json({reply:editReply,image_data:imageResult,image_mime:"image/png",user_message_id:userMessageId,assistant_message_id:assistantMessageId});
+          } catch (error) {
+            console.error("Image edit error",error);
+            return json({error:"Image edit नहीं हो पाया: " + String(error?.message || error).slice(0,240)},502);
+          }
+        }
+
         let reply = "";
         try {
           const selectedModel = imageAttachments.length ? "@cf/qwen/qwen3.8-27b" : (isAdmin ? "@cf/openai/gpt-oss-120b" : "@cf/meta/llama-3.2-3b-instruct");
