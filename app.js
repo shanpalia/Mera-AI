@@ -201,8 +201,22 @@ async function openConversation(id) {
   }
   await loadConversations();
 }
+function closeMobileSidebar() {
+  $("appView").classList.remove("sidebar-open");
+  $("mobileMenuButton").setAttribute("aria-expanded","false");
+}
+$("mobileMenuButton").addEventListener("click", () => {
+  const opened = $("appView").classList.toggle("sidebar-open");
+  $("mobileMenuButton").setAttribute("aria-expanded", String(opened));
+});
+$("appView").addEventListener("click", event => {
+  if (event.target.matches(".app.sidebar-open::after")) closeMobileSidebar();
+});
+document.addEventListener("keydown", event => { if (event.key === "Escape") closeMobileSidebar(); });
+document.querySelectorAll(".side-nav .nav-action").forEach(button => button.addEventListener("click", closeMobileSidebar));
 $("newChat").addEventListener("click", () => {
   resetChatView();
+  closeMobileSidebar();
   clearAttachments();
   $("moreMenu").classList.add("hidden");
   $("prompt").focus();
