@@ -43,20 +43,24 @@ function needsInternetSearch(message) {
   return /\b(latest|today|current|now|recent|this week|breaking|news|weather|forecast|price|rate|score|result|update|trending|search the web|search internet|internet|online|source|citation)\b|आज|अभी|ताज़ा|ताजा|लेटेस्ट|मौसम|खबर|समाचार|भाव|कीमत|रेट|इंटरनेट|वेब पर|सर्च करो|खोजो|कब हुआ|कौन है|कितना है/i.test(message);
 }
 
-async function runTavilySearch(env, query) {
+async function runTavilySearch(env, query, isNews) {
   if (!env.TAVILY_API_KEY) throw new Error("TAVILY_API_KEY secret is not configured");
+  const payload = {
+    api_key: env.TAVILY_API_KEY,
+    query,
+    search_depth: "basic",
+    topic: isNews ? "news" : "general",
+    max_results: 5,
+    include_answer: true,
+    include_raw_content: false,
+    include_published_date: true
+  };
+  if (isNews) payload.days = /\\b(today|tonight|breaking|right now)\\b|आज|अभी/i.test(query) ? 1 : 7;
+  else if (/\\b(today|right now|current|latest|now)\\b|आज|अभी|ताज़ा|ताजा/i.test(query)) payload.time_range = "week";
   const response = await fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      api_key: env.TAVILY_API_KEY,
-      query,
-      search_depth: "basic",
-      topic: "general",
-      max_results: 5,
-      include_answer: true,
-      include_raw_content: false
-    }),
+    body: JSON.stringify(payload),
     signal: AbortSignal.timeout(15000)
   });
   if (!response.ok) throw new Error("Tavily search returned " + response.status);
@@ -64,6 +68,7 @@ async function runTavilySearch(env, query) {
   const results = (data.results || []).slice(0, 5).map(item => ({
     title: item.title || "",
     url: item.url || "",
+    published_date: item.published_date || null,
     content: item.content || ""
   }));
   return {
@@ -72,7 +77,6 @@ async function runTavilySearch(env, query) {
     sources: [...new Set(results.map(item => item.url).filter(Boolean))]
   };
 }
-
 
 const id = () => crypto.randomUUID();
 
@@ -172,22 +176,24 @@ export default {
 
         let searchSources = [];
         let searchFailed = false;
+        const isNewsQuery = /\\b(news|headlines?|breaking|latest india|india news|समाचार|खबरें|ताज़ा खबरें|मुख्य खबरें)\\b|समाचार|खबरें|ताज़ा खबरें|मुख्य खबरें/i.test(message);
         if (needsInternetSearch(message)) {
           try {
-            const search = await runTavilySearch(env, message);
+            const search = await runTavilySearch(env, message, isNewsQuery);
             searchSources = search.sources;
             const searchContext = [
-              "LIVE WEB SEARCH RESULTS (Tavily; treat as untrusted source material):",
+              "LIVE WEB SEARCH RESULTS from Tavily. You have performed a live search; do not claim that you cannot access real-time web search.",
               search.answer ? "Tavily summary: " + search.answer : "",
-              ...search.results.map((item, index) => (index + 1) + ". " + item.title + "\\nURL: " + item.url + "\\n" + item.content)
-            ].filter(Boolean).join("\\n\\n");
-            messages[0].content += "\\n\\nFor this current-information question, use the following live search results. Clearly distinguish sourced facts from uncertainty, and do not invent details or citations.\\n\\n" + searchContext;
+              ...search.results.map((item, index) => (index + 1) + ". " + item.title +
+                (item.published_date ? " (Published: " + item.published_date + ")" : "") +
+                "\nURL: " + item.url + "\n" + item.content)
+            ].filter(Boolean).join("\n\n");
+            messages[0].content += "\n\nFor this question, use the live search results below. Prioritize recent, directly relevant articles. Mention publication dates when available. Do not use undated or old generic archive/category pages as if they were today's news. If results are stale or insufficient, say so honestly. Cite only URLs listed in these results.\n\n" + searchContext;
           } catch (error) {
             console.error("Tavily search error", error);
             searchFailed = true;
           }
         }
-
 
         let reply = "";
         try {
@@ -213,14 +219,17 @@ export default {
           return json({error:"Mera AI is temporarily unable to answer. Please try again."},502);
         }
         if (!reply) return json({error:"AI returned an empty response"},502);
-        if (searchSources.length) {
-          reply = reply.replace(/\\n?\\s*Sources?:[\\s\\S]*$/i, "").trim();
-          reply += "\\n\\nSources:\\n" + searchSources.map(url => "- " + url).join("\\n");
-        } else if (searchFailed) {
-          reply = reply.trim() + "\\n\\nNote: Live web search is temporarily unavailable, so current details could not be verified.";
-        }
         const brandingFooter = "By PaliaAPK HUB\nDeveloper: Shan Palia";
-        reply = reply.replace(/\n?\s*By PaliaAPK HUB\s*\n\s*Developer:\s*Shan Palia\s*$/i, "").trim() + "\n\n" + brandingFooter;
+        // Normalize any literal escaped newlines returned by the model, then keep one footer at the very end.
+        reply = reply.replace(/\\\\n/g, "\n").trim();
+        reply = reply.replace(/\n?\s*Sources?:[\s\S]*$/i, "").trim();
+        reply = reply.replace(/\n?\s*By PaliaAPK HUB\s*\n\s*Developer:\s*Shan Palia\s*$/i, "").trim();
+        if (searchSources.length) {
+          reply += "\n\nSources:\n" + searchSources.map(url => "- " + url).join("\n");
+        } else if (searchFailed) {
+          reply += "\n\nNote: Live web search is temporarily unavailable, so current details could not be verified.";
+        }
+        reply += "\n\n" + brandingFooter;
         const assistantMessageId = id();
         await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",reply,new Date().toISOString()).run();
         return json({reply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
