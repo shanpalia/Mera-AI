@@ -727,14 +727,17 @@ async function processBackgroundAttachment(file, onStatus = () => {}) {
     const width = image.naturalWidth;
     const height = image.naturalHeight;
     if (!width || !height) throw new Error("Photo dimensions read nahi ho paye.");
-    const scale = Math.min(1, 2000 / Math.max(width, height));
+    // Keep the source resolution up to 3000px; the previous 2000px cap
+    // softened portrait details unnecessarily on high-resolution phone photos.
+    const scale = Math.min(1, 3000 / Math.max(width, height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
-    const context = canvas.getContext("2d", {alpha:false});
+    // Preserve the original pixels and alpha for segmentation. Do not bake a
+    // white background into the input: that can confuse masks around white clothes.
+    const context = canvas.getContext("2d", {alpha:true});
     if (!context) throw new Error("Photo canvas create nahi ho paya.");
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.clearRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     const sourceBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
     if (!sourceBlob) throw new Error("Photo prepare nahi ho payi.");
