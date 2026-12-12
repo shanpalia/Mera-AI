@@ -23,6 +23,8 @@ let currentConversation = null;
 let conversations = [];
 let pendingGuestMessage = "";
 let selectedAttachments = [];
+let editingMessageId = null;
+let editingMessageRow = null;
 
 function authMessage(text, error = true) {
   $("authMessage").textContent = text;
@@ -154,18 +156,14 @@ function addMessage(role, content, messageId = null) {
     const edit = document.createElement("button");
     edit.type = "button";
     edit.textContent = "Edit";
-    edit.addEventListener("click", async () => {
-      edit.disabled = true;
-      try {
-        if (row.dataset.messageId) {
-          await api("/messages", {method:"PATCH",body:JSON.stringify({id:row.dataset.messageId,content})});
-          await openConversation(currentConversation);
-          await loadConversations();
-        }
-        $("prompt").value = content;
-        $("prompt").focus();
-      } catch (error) { alert("Message edit nahi hua: " + error.message); }
-      finally { edit.disabled = false; }
+    edit.addEventListener("click", () => {
+      if (!row.dataset.messageId) { $("prompt").value = content; $("prompt").focus(); return; }
+      editingMessageId = row.dataset.messageId;
+      editingMessageRow = row;
+      $("prompt").value = content;
+      $("prompt").focus();
+      $("prompt").placeholder = "Edit your message...";
+      $("send").title = "Update message";
     });
     actions.append(edit);
   } else {
@@ -268,6 +266,9 @@ document.addEventListener("keydown", event => { if (event.key === "Escape") clos
 document.querySelectorAll(".side-nav .nav-action").forEach(button => button.addEventListener("click", closeMobileSidebar));
 $("newChat").addEventListener("click", () => {
   resetChatView();
+  editingMessageId = null;
+  editingMessageRow = null;
+  $("prompt").placeholder = "Message Mera AI...";
   closeMobileSidebar();
   clearAttachments();
   $("moreMenu").classList.add("hidden");
@@ -406,7 +407,12 @@ $("chatForm").addEventListener("submit", async event => {
   $("prompt").disabled = true;
   try {
     if (!currentConversation) await createConversationForMessage(content);
-    const userRow = addMessage("user", content + (selectedAttachments.length ? "\n\nAttached: " + selectedAttachments.map(f=>f.name).join(", ") : ""));
+    const displayContent = content + (selectedAttachments.length ? "\n\nAttached: " + selectedAttachments.map(f=>f.name).join(", ") : "");
+    const userRow = editingMessageRow || addMessage("user", displayContent);
+    if (editingMessageRow) {
+      const editedBubble = editingMessageRow.querySelector(".bubble");
+      editedBubble.textContent = displayContent;
+    }
     $("prompt").value = "";
     const waiting = document.createElement("div");
     waiting.className = "msg assistant";
@@ -424,7 +430,7 @@ $("chatForm").addEventListener("submit", async event => {
     try {
       const result = await api("/chat", {
         method: "POST",
-        body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + content : content, attachments: await prepareAttachments() })
+        body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + content : content, attachments: await prepareAttachments(), edit_message_id: editingMessageId })
       });
       waiting.remove();
       if (userRow && result.user_message_id) userRow.dataset.messageId = result.user_message_id;
