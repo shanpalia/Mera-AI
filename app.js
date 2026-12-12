@@ -306,14 +306,91 @@ document.querySelectorAll(".plugin-category").forEach(button => button.addEventL
   document.querySelectorAll(".plugin-category").forEach(item => item.classList.toggle("active", item === button));
   filterPluginDirectory();
 }));
-document.querySelectorAll(".directory-card .plugin-connect").forEach(button => button.addEventListener("click", () => {
+async function refreshGitHubStatus() {
+  try {
+    const data = await api("/github/status");
+    $("githubStatus").textContent = data.connected ? "Connected as @" + data.login : "Not connected";
+    $("startGithubConnect").classList.toggle("hidden", !!data.connected);
+    $("testGithubConnect").classList.toggle("hidden", !data.connected);
+    $("disconnectGithub").classList.toggle("hidden", !data.connected);
+    $("githubConnectStatus").textContent = data.connected ? "Connected to GitHub as @" + data.login : "GitHub account is not connected.";
+  } catch (error) {
+    $("githubStatus").textContent = "Setup required";
+    $("githubConnectStatus").textContent = error.message;
+  }
+}
+$("closeGithubConnect").addEventListener("click", () => $("githubConnectModal").classList.add("hidden"));
+$("githubConnectModal").addEventListener("click", event => { if (event.target === $("githubConnectModal")) $("githubConnectModal").classList.add("hidden"); });
+document.querySelectorAll(".directory-card .plugin-connect").forEach(button => button.addEventListener("click", async () => {
   const provider = button.dataset.app;
   if (provider === "GitHub") {
-    alert("GitHub OAuth App ka Client ID configure karna baaki hai. OAuth setup ke baad secure Device Login enable hoga.");
+    $("githubConnectModal").classList.remove("hidden");
+    $("githubDeviceArea").classList.add("hidden");
+    await refreshGitHubStatus();
   } else {
     alert(provider + " ka secure OAuth/API integration abhi configure nahi hua hai. Is button se abhi account connect nahi hota.");
   }
 }));
+let githubPollTimer = null;
+$("startGithubConnect").addEventListener("click", async () => {
+  const button = $("startGithubConnect");
+  button.disabled = true;
+  $("githubConnectStatus").textContent = "GitHub authorization शुरू हो रहा है…";
+  try {
+    const data = await api("/github/device/start", {method:"POST",body:"{}"});
+    $("githubUserCode").textContent = data.user_code;
+    $("githubVerifyLink").href = data.verification_uri || "https://github.com/login/device";
+    $("githubDeviceArea").classList.remove("hidden");
+    $("githubConnectStatus").textContent = "GitHub पर code approve करें।";
+    if (githubPollTimer) clearTimeout(githubPollTimer);
+    const poll = async () => {
+      try {
+        const result = await api("/github/device/poll", {method:"POST",body:JSON.stringify({device_code:data.device_code})});
+        if (result.status === "connected") {
+          $("githubConnectStatus").textContent = "Connected successfully as @" + result.login;
+          $("githubDeviceArea").classList.add("hidden");
+          await refreshGitHubStatus();
+          return;
+        }
+        if (result.status === "error") {
+          $("githubConnectStatus").textContent = result.error || "GitHub authorization failed.";
+          button.disabled = false;
+          return;
+        }
+        githubPollTimer = setTimeout(poll, Math.max(5, Number(result.interval || data.interval || 5)) * 1000);
+      } catch (error) {
+        $("githubConnectStatus").textContent = "Authorization check: " + error.message;
+        button.disabled = false;
+      }
+    };
+    githubPollTimer = setTimeout(poll, Math.max(5, Number(data.interval || 5)) * 1000);
+  } catch (error) {
+    $("githubConnectStatus").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+$("copyGithubCode").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("githubUserCode").textContent); $("copyGithubCode").textContent = "Copied"; }
+  catch { $("githubConnectStatus").textContent = "Code select karke copy kar lein."; }
+});
+$("testGithubConnect").addEventListener("click", async () => {
+  $("testGithubConnect").disabled = true;
+  try {
+    const result = await api("/github/test");
+    $("githubConnectStatus").textContent = "Connection OK · @" + result.login + " · Public repositories: " + result.public_repos;
+  } catch (error) { $("githubConnectStatus").textContent = error.message; }
+  finally { $("testGithubConnect").disabled = false; }
+});
+$("disconnectGithub").addEventListener("click", async () => {
+  if (!confirm("Mera AI se GitHub disconnect karna hai?")) return;
+  $("disconnectGithub").disabled = true;
+  try {
+    await api("/github/disconnect",{method:"POST",body:"{}"});
+    await refreshGitHubStatus();
+  } catch (error) { $("githubConnectStatus").textContent = error.message; }
+  finally { $("disconnectGithub").disabled = false; }
+});
 
 $("closeLibrary").addEventListener("click", () => $("libraryModal").classList.add("hidden"));
 $("closePlugins").addEventListener("click", () => $("pluginsModal").classList.add("hidden"));
