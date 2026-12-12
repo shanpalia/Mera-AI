@@ -354,7 +354,7 @@ export default {
           return json({reply:safeReply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
         }
 
-        const wantsBackgroundRemoval = imageAttachments.length > 0 && /\\b(remove|erase|delete|cut ?out)\\s+(the\\s+)?background\\b|\\bbackground\\s+(remove|hatao|hatana|nikal|delete)\\b|\\btransparent\\s+background\\b|background\\s+ko\\s+(hatao|hataiye|nikalo)|back ?ground\\s+(hatao|remove)|bg\\s+remove|बैकग्राउंड\\s*(हटाओ|हटा दो|हटा दें|हटाना|निकालो)|पृष्ठभूमि\\s*(हटाओ|हटा दो|हटाएं)|background\\s+remove/i.test(message);
+        const wantsBackgroundRemoval = imageAttachments.length > 0 && /\b(remove|erase|delete|cut ?out)\s+(the\s+)?background\b|\bbackground\s+(remove|hatao|hatana|nikal|delete)\b|\btransparent\s+background\b|background\s+ko\s+(hatao|hataiye|nikalo)|back ?ground\s+(hatao|remove)|bg\s+remove|बैकग्राउंड\s*(हटाओ|हटा दो|हटा दें|हटाना|निकालो)|पृष्ठभूमि\s*(हटाओ|हटा दो|हटाएं)|background\s+remove/i.test(message);
         if (wantsBackgroundRemoval) {
           try {
             const imageData = imageAttachments[0].data;
