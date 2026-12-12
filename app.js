@@ -21,6 +21,7 @@ const $ = id => document.getElementById(id);
 let mode = "login";
 let currentConversation = null;
 let conversations = [];
+let pendingGuestMessage = "";
 
 function authMessage(text, error = true) {
   $("authMessage").textContent = text;
@@ -115,13 +116,18 @@ async function loadConversations() {
     $("chatList").append(button);
   });
 }
-async function newConversation() {
-  const data = await api("/conversations", {
-    method: "POST", body: JSON.stringify({ title: "New Chat" })
-  });
-  currentConversation = data.id;
+function resetChatView() {
+  currentConversation = null;
   $("messages").replaceChildren();
   $("welcome").classList.remove("hidden");
+  document.querySelectorAll(".chat-item").forEach(item => item.classList.remove("active"));
+}
+async function createConversationForMessage(firstMessage) {
+  const title = firstMessage.replace(/\\s+/g, " ").trim().slice(0, 64) || "New Chat";
+  const data = await api("/conversations", {
+    method: "POST", body: JSON.stringify({ title })
+  });
+  currentConversation = data.id;
   await loadConversations();
 }
 async function openConversation(id) {
@@ -135,16 +141,25 @@ async function openConversation(id) {
   }
   await loadConversations();
 }
-$("newChat").addEventListener("click", () => newConversation().catch(e => alert(e.message)));
+$("newChat").addEventListener("click", resetChatView);
 $("logout").addEventListener("click", () => signOut(auth));
 $("chatForm").addEventListener("submit", async event => {
   event.preventDefault();
   const content = $("prompt").value.trim();
   if (!content) return;
+  if (!auth.currentUser) {
+    pendingGuestMessage = content;
+    $("email").value = "";
+    $("password").value = "";
+    authMessage("Chat shuru karne ke liye pehle login ya account create karein.", false);
+    $("authView").classList.remove("hidden");
+    $("email").focus();
+    return;
+  }
   $("send").disabled = true;
   $("prompt").disabled = true;
   try {
-    if (!currentConversation) await newConversation();
+    if (!currentConversation) await createConversationForMessage(content);
     addMessage("user", content);
     $("prompt").value = "";
     const waiting = document.createElement("div");
@@ -271,16 +286,30 @@ $("memoryForm").addEventListener("submit", async event => {
 
 onAuthStateChanged(auth, async user => {
   if (!user) {
-    $("appView").classList.add("hidden");
-    $("authView").classList.remove("hidden");
+    currentConversation = null;
+    conversations = [];
+    $("authView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+    $("userEmail").textContent = "Guest";
+    $("avatar").textContent = "G";
+    $("userRole").textContent = "Login to save chats";
+    $("rolePill").textContent = "GUEST";
+    $("openMemories").classList.add("hidden");
+    $("openMemories").hidden = true;
+    $("chatList").replaceChildren();
+    resetChatView();
     return;
   }
   try {
     const me = await api("/me");
     showApp(user, me.role || "user");
     await loadConversations();
-    if (conversations.length) await openConversation(conversations[0].id);
-    else await newConversation();
+    resetChatView();
+    if (pendingGuestMessage) {
+      $("prompt").value = pendingGuestMessage;
+      pendingGuestMessage = "";
+      $("chatForm").requestSubmit();
+    }
   } catch (error) {
     await signOut(auth);
     authMessage("Backend connection: " + error.message);
