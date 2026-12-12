@@ -116,7 +116,7 @@ export default {
       if (path === "/me" && request.method === "GET") return json({uid,role:isAdmin?"admin":"user",email:user.email||null});
 
       if (path === "/conversations" && request.method === "GET") {
-        const result = await env.DB.prepare("SELECT id,title,created_at FROM conversations WHERE user_id=? ORDER BY created_at DESC").bind(uid).all();
+        const result = await env.DB.prepare("SELECT c.id,c.title,c.created_at FROM conversations c WHERE c.user_id=? AND EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id=c.id AND m.user_id=c.user_id) ORDER BY c.created_at DESC").bind(uid).all();
         return json({conversations:result.results});
       }
       if (path === "/conversations" && request.method === "POST") {
