@@ -594,7 +594,7 @@ $("chatForm").addEventListener("submit", async event => {
           if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showFullImage(); }
         });
         assistantRow.querySelector(".bubble").append(resultImage);
-        const focusBackgroundResult = () => assistantRow.scrollIntoView({behavior:"smooth",block:"start"});
+        const focusBackgroundResult = () => resultImage.scrollIntoView({behavior:"smooth",block:"center"});
         resultImage.decode().then(focusBackgroundResult).catch(focusBackgroundResult);
         focusBackgroundResult();
         editingMessageId = null;
@@ -654,7 +654,7 @@ $("chatForm").addEventListener("submit", async event => {
         });
       }
       const finalImages = [...assistantRow.querySelectorAll(".assistant-result-image")];
-      const focusFinalResult = () => assistantRow.scrollIntoView({behavior:"smooth",block:"start"});
+      const focusFinalResult = () => (finalImages[finalImages.length - 1] || assistantRow).scrollIntoView({behavior:"smooth",block:"center"});
       Promise.all(finalImages.map(img => img.decode().catch(() => {}))).then(focusFinalResult);
       focusFinalResult();
       await loadConversations();
