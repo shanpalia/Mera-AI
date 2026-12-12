@@ -91,3 +91,24 @@
 .auth-wrap.login-gate .auth-card{box-shadow:0 25px 90px #0b5d4326;border-color:#d1e8da}
 .auth-card .tiny{line-height:1.6}
 .topbar-brand b,.mobile-brand{color:#0f7654}
+
+/* Chat history actions and multimodal composer */
+.chat-row{display:flex;align-items:center;gap:3px;min-width:0;border-radius:10px;padding-right:4px}
+.chat-row:hover,.chat-row.active{background:#e3f1e9}
+.chat-row .chat-item{flex:1;min-width:0;background:transparent;border:0}
+.chat-row.active .chat-item{background:transparent;color:#176e4f}
+.chat-delete{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#83958b;font-size:20px;line-height:1;opacity:0;transition:opacity .15s,background .15s}
+.chat-row:hover .chat-delete,.chat-row.active .chat-delete,.chat-delete:focus-visible{opacity:1}
+.chat-delete:hover{background:#d6e9de;color:#a23e35}
+.attach-button{flex:0 0 38px;width:38px;height:38px;border:0;border-radius:50%;background:#edf7f1;color:#167451;font-size:27px;line-height:1;display:grid;place-items:center;transition:background .15s,transform .15s}
+.attach-button:hover{background:#dff1e6;transform:rotate(90deg)}
+.attachment-tray{display:flex;flex-wrap:wrap;gap:8px;padding:10px 4px 2px}
+.attachment-chip{display:flex;align-items:center;gap:8px;max-width:230px;padding:6px 9px;border:1px solid #dcebe2;background:#fff;border-radius:12px;color:#4c6658;font-size:11px}
+.attachment-chip img{width:34px;height:34px;object-fit:cover;border-radius:7px}
+.attachment-chip>span:not(.file-glyph){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-glyph{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:#eaf5ef;color:#167451;font-size:19px}
+.attachment-chip button{border:0;background:transparent;color:#82948a;font-size:18px;padding:0 2px}
+@media(max-width:700px){
+ .chat-delete{opacity:1}
+ .attach-button{width:35px;height:35px;flex-basis:35px}
+}
