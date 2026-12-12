@@ -826,12 +826,35 @@ async function handlePickedFiles(event, kind) {
     if (kind === "photo" && !image) { alert("Please choose an image file."); continue; }
     if (kind === "file" && !textFile && !pdfFile) { alert("Abhi PDF, TXT, MD, CSV aur JSON files supported hain."); continue; }
     if (!image && !textFile && !pdfFile) { alert("Unsupported file type."); continue; }
-    if (file.size > (image ? 3 : pdfFile ? 10 : 1) * 1024 * 1024) { alert(file.name + (pdfFile ? " PDF 10 MB se badi hai." : " file size limit se badi hai.")); continue; }
+    if (file.size > (image ? 15 : pdfFile ? 10 : 1) * 1024 * 1024) { alert(file.name + (image ? " image 15 MB se badi hai." : pdfFile ? " PDF 10 MB se badi hai." : " file size limit se badi hai.")); continue; }
     if (selectedAttachments.length >= 4) { alert("Ek message mein maximum 4 files attach kar sakte hain."); break; }
     try {
       if (image) {
-        const dataUrl = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
-        selectedAttachments.push({name:file.name,type:file.type,size:file.size,data:dataUrl,preview:dataUrl});
+        let uploadBlob = file;
+        let uploadType = file.type;
+        let uploadName = file.name;
+        if (file.size > 2.5 * 1024 * 1024) {
+          const bitmap = await createImageBitmap(file);
+          let scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+          let canvas = document.createElement("canvas");
+          let compressed = null;
+          for (let attempt = 0; attempt < 5; attempt++) {
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            const quality = [0.86,0.78,0.70,0.62,0.54][attempt];
+            compressed = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+            if (compressed && compressed.size <= 2.5 * 1024 * 1024) break;
+            scale *= 0.82;
+          }
+          bitmap.close();
+          if (!compressed) throw new Error("Image compress nahi ho payi.");
+          uploadBlob = compressed;
+          uploadType = "image/jpeg";
+          uploadName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+        }
+        const dataUrl = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(uploadBlob);});
+        selectedAttachments.push({name:uploadName,type:uploadType,size:uploadBlob.size,data:dataUrl,preview:dataUrl});
       } else {
         const text = pdfFile ? await extractPdfText(file) : await file.text();
         selectedAttachments.push({name:file.name,type:pdfFile ? "application/pdf" : file.type,size:file.size,text,preview:""});
