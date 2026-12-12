@@ -222,6 +222,7 @@ export default {
         const textAttachments = attachments.filter(item => typeof item.text === "string").map(item => "\n\n[Attached file: " + String(item.name || "file").slice(0,120) + "]\\n" + item.text.slice(0,20000));
         message += textAttachments.join("");
         if (message.length > 32000) return json({error:"Message and attached text are too long"},413);
+        if (imageAttachments.length > 1) return json({error:"Please attach one image per message for image analysis."},400);
         if (imageAttachments.some(item => item.data.length > 4_200_000)) return json({error:"Image is too large. Please attach an image under 3 MB."},413);
         if (!conversationId || (!message && !body.regenerate)) return json({error:"conversation_id and message are required"},400);
         if (message.length > 12000) return json({error:"Message too long"},413);
@@ -299,10 +300,7 @@ export default {
           ...previous.results.reverse()
             .filter(item => item.role === "user" || item.role === "assistant")
             .map(item => ({role:item.role,content:item.content})),
-          {role:"user",content:imageAttachments.length ? [
-            {type:"text",text:message || "Please describe this image."},
-            ...imageAttachments.map(item => ({type:"image_url",image_url:{url:item.data}}))
-          ] : message}
+          {role:"user",content:message || (imageAttachments.length ? "Please inspect the attached image and describe it." : "")}
         ];
 
         let searchSources = [];
@@ -361,6 +359,7 @@ export default {
           const selectedModel = imageAttachments.length ? "@cf/meta/llama-3.2-11b-vision-instruct" : (isAdmin ? "@cf/openai/gpt-oss-120b" : "@cf/meta/llama-3.2-3b-instruct");
           const modelOptions = {
             messages,
+            ...(imageAttachments.length ? { image: imageAttachments[0].data } : {}),
             max_tokens: isAdmin ? 1200 : 900,
             temperature: 0.5
           };
@@ -377,7 +376,8 @@ export default {
             : String(content)).trim();
         } catch (error) {
           console.error("Workers AI error",error);
-          return json({error:"Mera AI is temporarily unable to answer. Please try again."},502);
+          const detail = String(error?.message || error || "Unknown Workers AI error").slice(0,500);
+          return json({error:isAdmin ? "Workers AI error: " + detail : "Mera AI is temporarily unable to answer. Please try again."},502);
         }
         if (!reply) return json({error:"AI returned an empty response"},502);
         const brandingFooter = "By PaliaAPK HUB\nDeveloper: Shan Palia";
