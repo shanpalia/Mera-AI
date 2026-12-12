@@ -433,7 +433,7 @@ export default {
             const editReply = "आपकी edited image तैयार है।";
             await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",editReply,new Date().toISOString()).run();
             await saveChatImage(env,uid,conversationId,assistantMessageId,imageResult,"image/png");
-            return json({reply:editReply,image_data:imageResult,image_mime:"image/png",user_message_id:userMessageId,assistant_message_id:assistantMessageId});
+            return json({reply:editReply,image_data:imageResult,image_mime:"image/png",image_id:assistantMessageId,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
           } catch (error) {
             console.error("Image edit error",error);
             return json({error:"Image edit नहीं हो पाया: " + String(error?.message || error).slice(0,240)},502);
