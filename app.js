@@ -566,7 +566,7 @@ $("chatForm").addEventListener("submit", async event => {
     Promise.all(sentImages.map(img => img.decode().catch(() => {}))).then(focusLatestMessage);
     try {
       const wantsBackgroundRemoval = attachmentsForSend.some(file => file.type.startsWith("image/")) &&
-        /\b(remove|erase|delete|cut\s*out)\s+(the\s+)?background\b|\bbackground\s+(remove|hatao|hatana|nikal)\b|\btransparent\s+background\b|\bbg\s*remove\b|background\s+ko\s+(hatao|hataiye|nikalo)|बैकग्राउंड\s*(हटाओ|हटा दो|हटा दें|हटाना|निकालो)|पृष्ठभूमि\s*(हटाओ|हटा दो|हटाएं)/i.test(content);
+        /\b(remove|erase|delete|cut\s*out)\s+(the\s+)?background\b|\bbackground\s+(remove|hatao|hatana|nikal|white|whiten)\b|\b(white|plain\s+white)\s+background\b|\bmake\s+(the\s+)?background\s+white\b|\btransparent\s+background\b|\bbg\s*remove\b|background\s+ko\s+(hatao|hataiye|nikalo|safed\s+(karo|kar\s+do))|बैकग्राउंड\s*(हटाओ|हटा दो|हटा दें|हटाना|निकालो|सफेद|व्हाइट)|बैकग्राउंड\s*(को\s*)?(सफेद|व्हाइट)\s*(करो|कर दो|बना दो|कर दें)|सफेद\s+बैकग्राउंड|व्हाइट\s+बैकग्राउंड|पृष्ठभूमि\s*(हटाओ|हटा दो|हटाएं|सफेद|सफ़ेद)/i.test(content);
       let localBackgroundResult = null;
       let requestMessage = content;
       if (wantsBackgroundRemoval) {
@@ -577,11 +577,11 @@ $("chatForm").addEventListener("submit", async event => {
           if (status) status.textContent = label;
         });
         waiting.remove();
-        const assistantRow = addMessage("assistant", "बैकग्राउंड हट गया है। Transparent PNG डाउनलोड करने के लिए इमेज पर क्लिक करें।");
+        const assistantRow = addMessage("assistant", "मूल फोटो का angle और pose बदले बिना background सफेद कर दिया गया है। इमेज खोलने या डाउनलोड करने के लिए क्लिक करें।");
         const resultImage = document.createElement("img");
         resultImage.className = "assistant-result-image result-image-arrive";
         resultImage.src = localBackgroundResult;
-        resultImage.alt = "Background removed transparent PNG";
+        resultImage.alt = "Original photo with white background";
         resultImage.loading = "eager";
         resultImage.decoding = "async";
         resultImage.title = "Click to view full size";
