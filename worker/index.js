@@ -113,8 +113,16 @@ export default {
         try {
           const selectedModel = isAdmin ? "@cf/openai/gpt-oss-20b" : "@cf/meta/llama-3.2-3b-instruct";
           const result = await env.AI.run(selectedModel, {messages,max_tokens:768,temperature:0.6});
-          const rawReply = result?.response;
-          reply = (typeof rawReply === "string" ? rawReply : rawReply?.choices?.[0]?.message?.content || "").trim();
+          const rawReply = result?.response ?? result;
+          const content = typeof rawReply === "string"
+            ? rawReply
+            : rawReply?.choices?.[0]?.message?.content
+              ?? rawReply?.output_text
+              ?? rawReply?.text
+              ?? "";
+          reply = (Array.isArray(content)
+            ? content.map(part => typeof part === "string" ? part : part?.text || "").join("")
+            : String(content)).trim();
         } catch (error) {
           console.error("Workers AI error",error);
           return json({error:"Mera AI is temporarily unable to answer. Please try again."},502);
