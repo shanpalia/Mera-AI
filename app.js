@@ -155,7 +155,8 @@ $("chatForm").addEventListener("submit", async event => {
     waitingAvatar.textContent = "M";
     const waitingBubble = document.createElement("div");
     waitingBubble.className = "bubble";
-    waitingBubble.textContent = "Mera AI soch raha hai…";
+    waitingBubble.classList.add("thinking-bubble");
+    waitingBubble.innerHTML = '<span class="thinking-label">Mera AI soch raha hai</span><span class="thinking-dots" aria-label="Thinking"><i></i><i></i><i></i></span>';
     waiting.append(waitingAvatar, waitingBubble);
     $("messages").append(waiting);
     $("messages").scrollTop = $("messages").scrollHeight;
