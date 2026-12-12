@@ -543,6 +543,7 @@ $("chatForm").addEventListener("submit", async event => {
     focusLatestMessage();
     // The sent photo may finish loading after the first scroll and shift the chat.
     const sentImages = [...userRow.querySelectorAll(".user-message-image")];
+    sentImages.forEach(img => img.classList.add("image-processing"));
     Promise.all(sentImages.map(img => img.decode().catch(() => {}))).then(focusLatestMessage);
     try {
       const wantsBackgroundRemoval = attachmentsForSend.some(file => file.type.startsWith("image/")) &&
@@ -557,6 +558,7 @@ $("chatForm").addEventListener("submit", async event => {
           if (status) status.textContent = label;
         });
         waiting.remove();
+        sentImages.forEach(img => img.classList.remove("image-processing"));
         const assistantRow = addMessage("assistant", "बैकग्राउंड हट गया है। Transparent PNG डाउनलोड करने के लिए इमेज पर क्लिक करें।");
         const resultImage = document.createElement("img");
         resultImage.className = "assistant-result-image";
@@ -595,6 +597,7 @@ $("chatForm").addEventListener("submit", async event => {
         body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + requestMessage : requestMessage, attachments: attachmentsForSend.map(file => file.type.startsWith("image/") ? {name:file.name,type:file.type,data:file.data} : {name:file.name,type:file.type,text:file.text}), edit_message_id: editingMessageId })
       });
       waiting.remove();
+      sentImages.forEach(img => img.classList.remove("image-processing"));
       if (userRow && result.user_message_id) userRow.dataset.messageId = result.user_message_id;
       editingMessageId = null;
       editingMessageRow = null;
@@ -658,6 +661,7 @@ $("chatForm").addEventListener("submit", async event => {
       await loadConversations();
     } catch (error) {
       waiting.remove();
+      sentImages.forEach(img => img.classList.remove("image-processing"));
       addMessage("assistant", "Maaf kijiye, abhi jawab nahi mil paya: " + error.message);
     }
   } finally {
