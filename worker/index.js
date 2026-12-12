@@ -92,16 +92,18 @@ export default {
 
         // Resolve identity questions deterministically so old chat history cannot override the user's preferred name.
         const normalizedMessage = message.toLowerCase().replace(/[?？!.,।]/g, " ").replace(/\s+/g, " ").trim();
+        // Match identity questions separately from correction statements.
+        const identityCorrection = /aapka naam shan palia|mera naam mera ai|your name is shan palia|my name is mera ai/i.test(normalizedMessage);
         const asksUserName =
-          /(?:mera|my) naam(?: kya| batao)?|what(?:'s| is) my name|do you know my name|who am i|main kaun hoon/.test(normalizedMessage) ||
-          /मेरा नाम|मैं कौन हूँ|मुझे किस नाम से/.test(normalizedMessage);
+          /(?:mera|my) naam kya(?: hai)?|what(?:'s| is) my name|do you know my name|who am i|main kaun hoon/.test(normalizedMessage) ||
+          /मेरा नाम क्या|मैं कौन हूँ|मुझे किस नाम से/.test(normalizedMessage);
         const asksAssistantName =
-          /(?:tumhara|aapka|your) naam(?: kya| batao)?|what(?:'s| is) your name|who are you/.test(normalizedMessage) ||
-          /(?:आपका|तुम्हारा) नाम|तुम कौन हो|आप कौन हैं/.test(normalizedMessage);
-        if (asksUserName || asksAssistantName) {
-          const identityReply = asksUserName
-            ? "Aapka naam Shan Palia hai. Mera naam Mera AI hai.\n\nBy PaliaAPK HUB\nDeveloper: Shan Palia"
-            : "Mera naam Mera AI hai. Mujhe Shan Palia ne develop kiya hai.\n\nBy PaliaAPK HUB\nDeveloper: Shan Palia";
+          /(?:tumhara|aapka|your) naam kya(?: hai)?|what(?:'s| is) your name|who are you/.test(normalizedMessage) ||
+          /(?:आपका|तुम्हारा) नाम क्या|तुम कौन हो|आप कौन हैं/.test(normalizedMessage);
+        if (identityCorrection || asksUserName || asksAssistantName) {
+          const identityReply = identityCorrection || asksAssistantName
+            ? "Mera naam Mera AI hai. Mujhe Shan Palia ne develop kiya hai.\\n\\nBy PaliaAPK HUB\\nDeveloper: Shan Palia"
+            : "Aapka naam Shan Palia hai. Mera naam Mera AI hai.\\n\\nBy PaliaAPK HUB\\nDeveloper: Shan Palia";
           const assistantMessageId = id();
           await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",identityReply,new Date().toISOString()).run();
           return json({reply:identityReply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
