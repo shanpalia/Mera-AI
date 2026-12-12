@@ -134,8 +134,13 @@ export default {
         const message = String(body.message || "").trim();
         if (!conversationId || !message) return json({error:"conversation_id and message are required"},400);
         if (message.length > 12000) return json({error:"Message too long"},413);
-        const conversation = await env.DB.prepare("SELECT id FROM conversations WHERE id=? AND user_id=?").bind(conversationId,uid).first();
+        const conversation = await env.DB.prepare("SELECT id,title FROM conversations WHERE id=? AND user_id=?").bind(conversationId,uid).first();
         if (!conversation) return json({error:"Conversation not found"},404);
+        const existingCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM messages WHERE user_id=? AND conversation_id=?").bind(uid,conversationId).first();
+        if (!existingCount?.total) {
+          const chatTitle = message.replace(/\\s+/g," ").trim().slice(0,64) || "New Chat";
+          await env.DB.prepare("UPDATE conversations SET title=? WHERE id=? AND user_id=?").bind(chatTitle,conversationId,uid).run();
+        }
 
         const previous = await env.DB.prepare("SELECT role,content FROM messages WHERE user_id=? AND conversation_id=? ORDER BY created_at DESC LIMIT 20").bind(uid,conversationId).all();
         const memories = await env.DB.prepare("SELECT memory FROM memories WHERE user_id=? ORDER BY updated_at DESC LIMIT 15").bind(uid).all();
