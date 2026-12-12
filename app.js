@@ -601,8 +601,18 @@ $("chatForm").addEventListener("submit", async event => {
           const status = waiting.querySelector(".thinking-label");
           if (status) status.textContent = label;
         });
+        const saved = await api("/image/local-result", {
+          method:"POST",
+          body:JSON.stringify({
+            conversation_id:currentConversation,
+            message:content,
+            original_image:imageFile.data,
+            result_image:localBackgroundResult
+          })
+        });
+        if (userRow && saved.user_message_id) userRow.dataset.messageId = saved.user_message_id;
         waiting.remove();
-        const assistantRow = addMessage("assistant", "मूल फोटो का angle और pose बदले बिना background सफेद कर दिया गया है। इमेज खोलने या डाउनलोड करने के लिए क्लिक करें।");
+        const assistantRow = addMessage("assistant", "फोटो का background सफेद कर दिया गया है। इमेज अब Recent Chats में भी सेव रहेगी।", saved.assistant_message_id);
         const resultImage = document.createElement("img");
         resultImage.className = "assistant-result-image result-image-arrive";
         resultImage.src = localBackgroundResult;
@@ -626,6 +636,7 @@ $("chatForm").addEventListener("submit", async event => {
         editingMessageRow = null;
         $("prompt").placeholder = "Message Mera AI...";
         $("send").title = "Send message";
+        await loadConversations();
         return;
       }
       const result = await api("/chat", {
