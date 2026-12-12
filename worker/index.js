@@ -40,7 +40,7 @@ async function verifyFirebaseToken(token, projectId) {
 
 
 function needsInternetSearch(message) {
-  return /\\b(internet search|web search|search the web|search internet)\\b|वेब पर खोजो|वेब सर्च करो|इंटरनेट पर खोजो|इंटरनेट सर्च करो|ऑनलाइन खोजो/i.test(message);
+  return /\b(internet search|web search|search the web|search internet)\b|वेब पर खोजो|वेब सर्च करो|इंटरनेट पर खोजो|इंटरनेट सर्च करो|ऑनलाइन खोजो/i.test(message);
 }
 
 async function runTavilySearch(env, query, isNews) {
