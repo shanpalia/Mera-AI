@@ -589,10 +589,6 @@ $("chatForm").addEventListener("submit", async event => {
       const mentionsBackground = /\b(background|back ground|bg)\b|बैकग्राउंड|पृष्ठभूमि/.test(normalizedImageRequest);
       const asksToRemoveOrWhiten = /\b(remove|removal|erase|delete|cut ?out|hatao|hatana|nikalo|nikalna|white|whiten|safed|plain|clean)\b|हटाओ|हटा|निकालो|सफेद|व्हाइट|सफ़ेद/.test(normalizedImageRequest);
       const wantsBackgroundRemoval = hasImageAttachment && (
-        /\b(remove|erase|delete|cut\s*out)\s+(the\s+)?background\b|\bbackground\s+(remove|hatao|hatana|nikal|white|whiten)\b|\b(white|plain\s+white)\s+background\b|\bmake\s+(the\s+)?background\s+white\b|\btransparent\s+background\b|\bbg\s*remove\b|बैकग्राउंड|पृष्ठभूमि/.test(normalizedImageRequest) ||
-        (mentionsBackground && asksToRemoveOrWhiten)
-      );
-        /\b(remove|erase|delete|cut\s*out)\s+(the\s+)?background\b|\bbackground\s+(remove|hatao|hatana|nikal|white|whiten)\b|\bbackground\s+(ko\s*)?(safed|white)\s*(karo|kar\s+do|bana\s+do|kar\s+de)\b|\b(white|plain\s+white)\s+background\b|\bmake\s+(the\s+)?background\s+white\b|\btransparent\s+background\b|\bbg\s*remove\b|background\s+ko\s+(hatao|hataiye|nikalo|safed\s+(karo|kar\s+do))|बैकग्राउंड\s*(हटाओ|हटा दो|हटा दें|हटाना|निकालो|सफेद|व्हाइट)|बैकग्राउंड\s*(को\s*)?(सफेद|व्हाइट)\s*(करो|कर दो|बना दो|कर दें)|सफेद\s+बैकग्राउंड|व्हाइट\s+बैकग्राउंड|पृष्ठभूमि\s*(हटाओ|हटा दो|हटाएं|सफेद|सफ़ेद)/i.test(content);
       let localBackgroundResult = null;
       let requestMessage = content;
       if (wantsBackgroundRemoval) {
