@@ -62,7 +62,10 @@ async function runTavilySearch(env, query, isNews) {
   if (isNews) {
     // Tavily treats end_date as an exclusive upper boundary: use tomorrow,
     // not the same date as start_date. Avoid hard domain restrictions.
-    payload.start_date = today;
+    const yesterdayDate = new Date(today + "T00:00:00+05:30");
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterday = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(yesterdayDate);
+    payload.start_date = yesterday;
     payload.end_date = tomorrow;
   } else if (/\\b(today|right now|current|latest|now)\\b|आज|अभी|ताज़ा|ताजा/i.test(query)) {
     payload.time_range = "week";
@@ -186,6 +189,7 @@ export default {
 
         let searchSources = [];
         let searchFailed = false;
+        let searchError = "";
         const isNewsQuery = /\\b(news|headlines?|breaking|latest india|india news|समाचार|खबरें|ताज़ा खबरें|मुख्य खबरें)\\b|समाचार|खबरें|ताज़ा खबरें|मुख्य खबरें/i.test(message);
         if (needsInternetSearch(message)) {
           try {
@@ -202,9 +206,13 @@ export default {
           } catch (error) {
             console.error("Tavily search error", error);
             searchFailed = true;
+            searchError = String(error?.message || error);
           }
         }
 
+        if (searchFailed) {
+          messages[0].content += "\n\nThe requested live search failed. Do not claim you searched the web. Tell the user plainly that the live search failed and include this diagnostic error exactly: " + searchError + ". Do not provide generic lists of news websites as a substitute.";
+        }
         let reply = "";
         try {
           const selectedModel = isAdmin ? "@cf/openai/gpt-oss-120b" : "@cf/meta/llama-3.2-3b-instruct";
