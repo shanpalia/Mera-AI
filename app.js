@@ -183,7 +183,36 @@ $("libraryButton").addEventListener("click", async () => {
   await renderLibrary();
 });
 $("pluginsButton").addEventListener("click", () => $("pluginsModal").classList.remove("hidden"));
-$("githubConnect").addEventListener("click", () => alert("GitHub connect karne ke liye Mera AI ka GitHub OAuth App Client ID configure karna zaroori hai. Client ID milte hi secure GitHub Device Login flow connect kar dunga."));
+
+// Plugin directory search, category filters and honest connection setup prompts.
+let activePluginCategory = "all";
+function filterPluginDirectory() {
+  const query = $("pluginSearch").value.trim().toLowerCase();
+  let visible = 0;
+  document.querySelectorAll(".directory-card").forEach(card => {
+    const matchesCategory = activePluginCategory === "all" || card.dataset.category === activePluginCategory;
+    const matchesSearch = card.dataset.name.includes(query) || card.textContent.toLowerCase().includes(query);
+    const show = matchesCategory && matchesSearch;
+    card.classList.toggle("hidden", !show);
+    if (show) visible++;
+  });
+  $("pluginEmpty").classList.toggle("hidden", visible > 0);
+}
+$("pluginSearch").addEventListener("input", filterPluginDirectory);
+document.querySelectorAll(".plugin-category").forEach(button => button.addEventListener("click", () => {
+  activePluginCategory = button.dataset.category;
+  document.querySelectorAll(".plugin-category").forEach(item => item.classList.toggle("active", item === button));
+  filterPluginDirectory();
+}));
+document.querySelectorAll(".directory-card .plugin-connect").forEach(button => button.addEventListener("click", () => {
+  const provider = button.dataset.app;
+  if (provider === "GitHub") {
+    alert("GitHub OAuth App ka Client ID configure karna baaki hai. OAuth setup ke baad secure Device Login enable hoga.");
+  } else {
+    alert(provider + " ka secure OAuth/API integration abhi configure nahi hua hai. Is button se abhi account connect nahi hota.");
+  }
+}));
+
 $("closeLibrary").addEventListener("click", () => $("libraryModal").classList.add("hidden"));
 $("closePlugins").addEventListener("click", () => $("pluginsModal").classList.add("hidden"));
 $("libraryModal").addEventListener("click", event => { if(event.target === $("libraryModal")) $("libraryModal").classList.add("hidden"); });
