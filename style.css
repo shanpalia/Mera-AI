@@ -396,3 +396,5 @@
 .directory-card .plugin-connect{padding:7px 9px;font-size:10px}
 .directory-card .switch{transform:scale(.88);transform-origin:right center}
 @media(max-width:620px){.plugin-directory{grid-template-columns:1fr}.plugin-directory-intro{align-items:stretch;flex-direction:column}.plugin-directory-intro .muted,.plugin-directory-intro input{width:100%;max-width:none}}
+
+.supabase-icon{background:#e5f6ef;color:#16865c}.firebase-icon{background:#fff3e2;color:#e58a24}.cloudflare-icon{background:#fff0df;color:#d97719}.render-icon{background:#e8f6ee;color:#28794e}.hf-icon{background:#fff5d9;color:#a77b13}.vercel-icon{background:#252525;color:#fff}
