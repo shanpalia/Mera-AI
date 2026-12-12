@@ -124,7 +124,7 @@ function resetChatView() {
   document.querySelectorAll(".chat-item").forEach(item => item.classList.remove("active"));
 }
 async function createConversationForMessage(firstMessage) {
-  const title = firstMessage.replace(/\\s+/g, " ").trim().slice(0, 64) || "New Chat";
+  const title = firstMessage.replace(/\s+/g, " ").trim().slice(0, 64) || "New Chat";
   const data = await api("/conversations", {
     method: "POST", body: JSON.stringify({ title })
   });
