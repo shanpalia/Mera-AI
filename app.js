@@ -121,7 +121,7 @@ function formatAssistantMessage(value) {
   }).join("");
   return safe.replace(/@@MERACODE(\d+)@@/g, (_, index) => codeBlocks[Number(index)]);
 }
-function addMessage(role, content, messageId = null) {
+function addMessage(role, content, messageId = null, attachments = []) {
   $("welcome").classList.add("hidden");
   const row = document.createElement("div");
   row.className = "msg " + (role === "user" ? "user" : "assistant");
@@ -133,7 +133,17 @@ function addMessage(role, content, messageId = null) {
   messageBody.className = "message-body";
   const bubble = document.createElement("div");
   bubble.className = "bubble";
-  bubble.innerHTML = role === "assistant" ? formatAssistantMessage(content) : escapeMessageHTML(content).replace(/\n/g,"<br>");
+  bubble.innerHTML = role === "assistant" ? formatAssistantMessage(content) : escapeMessageHTML(content).replace(/\\n/g,"<br>");
+  if (role === "user" && attachments.length) {
+    attachments.filter(file => file.type && file.type.startsWith("image/") && file.preview).forEach(file => {
+      const image = document.createElement("img");
+      image.className = "user-message-image";
+      image.src = file.preview;
+      image.alt = file.name || "Uploaded image";
+      image.loading = "lazy";
+      bubble.append(image);
+    });
+  }
   bubble.setAttribute("tabindex", "0");
   const actions = document.createElement("div");
   actions.className = "message-actions";
@@ -491,7 +501,7 @@ $("chatForm").addEventListener("submit", async event => {
   try {
     if (!currentConversation) await createConversationForMessage(content);
     const displayContent = content + (selectedAttachments.length ? "\n\nAttached: " + selectedAttachments.map(f=>f.name).join(", ") : "");
-    const userRow = editingMessageRow || addMessage("user", displayContent);
+    const userRow = editingMessageRow || addMessage("user", displayContent, null, selectedAttachments);
     if (editingMessageRow) {
       const editedBubble = editingMessageRow.querySelector(".bubble");
       editedBubble.textContent = displayContent;
