@@ -92,6 +92,21 @@
       <footer><strong>Mera AI</strong> <span>•</span> By PaliaAPK HUB <span>•</span> Developer: Shan Palia</footer>
     </main>
   </div>
+  <div id="libraryModal" class="memory-modal hidden" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
+    <section class="memory-panel">
+      <header class="memory-head"><div><p class="eyebrow">YOUR FILES</p><h2 id="libraryTitle">Library</h2><p class="muted">Yahan save ki gayi files isi browser mein private rahengi.</p></div><button id="closeLibrary" class="memory-close" aria-label="Close">×</button></header>
+      <div class="library-toolbar"><input id="libraryInput" type="file" multiple accept="image/*,.txt,.md,.csv,.json,.pdf" /><button id="libraryRefresh" class="text-button" type="button">Refresh</button></div>
+      <p id="libraryStatus" class="memory-status" role="status"></p>
+      <div id="libraryList" class="memory-list"></div>
+    </section>
+  </div>
+  <div id="pluginsModal" class="memory-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pluginsTitle">
+    <section class="memory-panel">
+      <header class="memory-head"><div><p class="eyebrow">EXTEND MERA AI</p><h2 id="pluginsTitle">Plugins</h2><p class="muted">Available connected capabilities.</p></div><button id="closePlugins" class="memory-close" aria-label="Close">×</button></header>
+      <article class="plugin-card"><div><b>Web Search</b><p class="muted">Tavily se internet par latest information aur sources search kare.</p><small id="webSearchStatus">Off</small></div><label class="switch"><input id="webSearchToggle" type="checkbox" /><span></span></label></article>
+      <p class="memory-note">Web Search enable karne par agle chat messages ke liye web search automatically request hogi. Iske liye server par Tavily key configured honi chahiye.</p>
+    </section>
+  </div>
   <div id="memoryModal" class="memory-modal hidden" role="dialog" aria-modal="true" aria-labelledby="memoryTitle">
     <section class="memory-panel">
       <header class="memory-head"><div><p class="eyebrow">PERSONALIZATION</p><h2 id="memoryTitle">Memory Manager</h2><p class="muted">Mera AI द्वारा याद रखी गई बातें यहाँ देखें और मैनेज करें।</p></div><button id="closeMemories" class="memory-close" aria-label="Close">×</button></header>
