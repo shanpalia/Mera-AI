@@ -693,26 +693,79 @@ document.querySelectorAll(".suggestion").forEach(button => button.addEventListen
   $("prompt").focus();
 }));
 
+async function readExifOrientation(blob) {
+  try {
+    const bytes = new DataView(await blob.slice(0, 256 * 1024).arrayBuffer());
+    if (bytes.getUint16(0, false) !== 0xFFD8) return 1;
+    let offset = 2;
+    while (offset + 4 < bytes.byteLength) {
+      if (bytes.getUint8(offset) !== 0xFF) break;
+      const marker = bytes.getUint8(offset + 1);
+      const length = bytes.getUint16(offset + 2, false);
+      if (marker === 0xDA || marker === 0xD9) break;
+      if (marker === 0xE1 && length >= 10 &&
+          bytes.getUint32(offset + 4, false) === 0x45786966 &&
+          bytes.getUint16(offset + 8, false) === 0) {
+        const tiff = offset + 10;
+        const endian = bytes.getUint16(tiff, false);
+        const little = endian === 0x4949;
+        if (!little && endian !== 0x4D4D) return 1;
+        const u16 = p => bytes.getUint16(p, little);
+        const u32 = p => bytes.getUint32(p, little);
+        if (u16(tiff + 2) !== 42) return 1;
+        const ifd = tiff + u32(tiff + 4);
+        const count = u16(ifd);
+        for (let i = 0; i < count; i++) {
+          const entry = ifd + 2 + i * 12;
+          if (entry + 12 > bytes.byteLength) break;
+          if (u16(entry) === 0x0112) {
+            const value = u16(entry + 8);
+            return value >= 1 && value <= 8 ? value : 1;
+          }
+        }
+        return 1;
+      }
+      offset += 2 + length;
+    }
+  } catch {}
+  return 1;
+}
+
 async function processBackgroundAttachment(file, onStatus = () => {}) {
   onStatus("Loading background-removal AI…");
   const { removeBackground } = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
   onStatus("Preparing original photo…");
-  // Keep the original upload for background removal; the compressed copy is only for normal chat uploads.
+  // Read EXIF ourselves and decode without automatic orientation. Then apply the
+  // orientation exactly once to the pixels before segmentation.
   const sourceData = file.originalData || file.data;
   const originalBlob = await (await fetch(sourceData)).blob();
-  // Decode with the browser's EXIF orientation handling, then re-encode to PNG.
-  // This bakes the correct orientation into pixels and strips EXIF metadata before
-  // background removal, preventing portrait photos from being returned sideways.
-  const bitmap = await createImageBitmap(originalBlob, {imageOrientation:"from-image"});
+  const orientation = await readExifOrientation(originalBlob);
+  const bitmap = await createImageBitmap(originalBlob, {imageOrientation:"none"});
+  const swapsAxes = orientation >= 5 && orientation <= 8;
+  const rawWidth = bitmap.width, rawHeight = bitmap.height;
+  const orientedWidth = swapsAxes ? rawHeight : rawWidth;
+  const orientedHeight = swapsAxes ? rawWidth : rawHeight;
   const maxSide = 2000;
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(orientedWidth, orientedHeight));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.width = Math.max(1, Math.round(orientedWidth * scale));
+  canvas.height = Math.max(1, Math.round(orientedHeight * scale));
   const context = canvas.getContext("2d", {alpha:false});
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  context.save();
+  context.scale(scale, scale);
+  switch (orientation) {
+    case 2: context.transform(-1, 0, 0, 1, rawWidth, 0); break;
+    case 3: context.transform(-1, 0, 0, -1, rawWidth, rawHeight); break;
+    case 4: context.transform(1, 0, 0, -1, 0, rawHeight); break;
+    case 5: context.transform(0, 1, 1, 0, 0, 0); break;
+    case 6: context.transform(0, 1, -1, 0, rawHeight, 0); break;
+    case 7: context.transform(0, -1, -1, 0, rawHeight, rawWidth); break;
+    case 8: context.transform(0, -1, 1, 0, 0, rawWidth); break;
+  }
+  context.drawImage(bitmap, 0, 0, rawWidth, rawHeight);
+  context.restore();
   bitmap.close();
   const sourceBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
   if (!sourceBlob) throw new Error("Photo prepare nahi ho payi.");
