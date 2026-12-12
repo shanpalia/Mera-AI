@@ -269,6 +269,16 @@ export default {
         if (body.regenerate !== true && !editedMessageId) {
           await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(userMessageId,conversationId,uid,"user",message,new Date().toISOString()).run();
         }
+        // Keep the original uploaded photo with its user message so it remains visible
+        // when this conversation is reopened. Storage failures must not block chat.
+        if (userMessageId && imageAttachments.length && env.IMAGES) {
+          try {
+            const uploaded = imageAttachments[0].data.match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([\\s\\S]+)$/i);
+            if (uploaded) await saveChatImage(env,uid,conversationId,userMessageId,uploaded[2],uploaded[1].toLowerCase());
+          } catch (storageError) {
+            console.warn("Uploaded image history save failed",storageError);
+          }
+        }
 
         // Resolve identity questions deterministically so old chat history cannot override the user's preferred name.
         const normalizedMessage = message.toLowerCase().replace(/[?？!.,।]/g, " ").replace(/\s+/g, " ").trim();
