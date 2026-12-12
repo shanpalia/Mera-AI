@@ -224,6 +224,39 @@ export default {
         return json({id:conversationId,title});
       }
 
+      if (path === "/image/local-result" && request.method === "POST") {
+        const body = await request.json();
+        const conversationId = String(body.conversation_id || "");
+        const message = String(body.message || "Background changed to white").slice(0,12000);
+        const conversation = await env.DB.prepare("SELECT id FROM conversations WHERE id=? AND user_id=?").bind(conversationId,uid).first();
+        if (!conversation) return json({error:"Conversation not found"},404);
+        const parseImage = value => {
+          if (typeof value !== "string") return null;
+          const match = value.match(/^data:(image\/(?:png|jpeg|webp));base64,([\s\S]+)$/i);
+          return match ? {mime:match[1].toLowerCase(),base64:match[2]} : null;
+        };
+        const original = parseImage(body.original_image);
+        const result = parseImage(body.result_image);
+        if (!original || !result) return json({error:"Original and result images are required"},400);
+        if (original.base64.length > 3_600_000 || result.base64.length > 8_000_000) return json({error:"Image is too large to save in chat history"},413);
+        const userMessageId = id();
+        const assistantMessageId = id();
+        const now = new Date().toISOString();
+        const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM messages WHERE user_id=? AND conversation_id=?").bind(uid,conversationId).first();
+        if (!count?.total) await env.DB.prepare("UPDATE conversations SET title=? WHERE id=? AND user_id=?").bind(message.replace(/\s+/g," ").slice(0,64)||"Photo edit",conversationId,uid).run();
+        await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(userMessageId,conversationId,uid,"user",message,now).run();
+        await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant","फोटो का background सफेद कर दिया गया है।",new Date(Date.now()+1).toISOString()).run();
+        try {
+          await saveChatImage(env,uid,conversationId,userMessageId,original.base64,original.mime);
+          await saveChatImage(env,uid,conversationId,assistantMessageId,result.base64,result.mime);
+        } catch (storageError) {
+          await env.DB.prepare("DELETE FROM messages WHERE id IN (?,?) AND user_id=?").bind(userMessageId,assistantMessageId,uid).run();
+          console.error("Local image history save failed",storageError);
+          return json({error:"Image history could not be saved. Please retry."},503);
+        }
+        return json({saved:true,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
+      }
+
       if (path === "/chat" && request.method === "POST") {
         if (!env.AI) return json({error:"Cloudflare Workers AI binding is missing"},503);
         const body = await request.json();
