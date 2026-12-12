@@ -40,7 +40,7 @@ async function verifyFirebaseToken(token, projectId) {
 
 
 function needsInternetSearch(message) {
-  return /\\b(latest|today|current|now|recent|this week|breaking|news|weather|forecast|price|rate|score|result|update|trending|search the web|search internet|internet par|web par|online search|source|citation)\\b|आज|अभी|ताज़ा|ताजा|लेटेस्ट|मौसम|खबर|समाचार|भाव|कीमत|रेट|इंटरनेट पर|वेब पर|सर्च करो|खोजो/i.test(message);
+  return /\b(latest|today|current|now|recent|this week|breaking|news|weather|forecast|price|rate|score|result|update|trending|search the web|search internet|internet par|web par|online search|source|citation)\b|आज|अभी|ताज़ा|ताजा|लेटेस्ट|मौसम|खबर|समाचार|भाव|कीमत|रेट|इंटरनेट पर|वेब पर|सर्च करो|खोजो/i.test(message);
 }
 async function runInternetSearch(env, message) {
   if (!env.ACTIVEPIECES_WEBHOOK_URL) return null;
@@ -55,7 +55,7 @@ async function runInternetSearch(env, message) {
   let data;
   try { data = JSON.parse(raw); } catch { data = raw; }
   const serialized = typeof data === "string" ? data : JSON.stringify(data);
-  const urls = [...new Set((serialized.match(/https?:\\/\\/[^\\s"'<>\\\\]+/g) || []).map(u => u.replace(/[),.;]+$/, "")))].slice(0, 8);
+  const urls = [...new Set((serialized.match(/https?:\/\/\S+/g) || []).map(u => u.replace(/[),.;]+$/, "")))].slice(0, 8);
   return { text: serialized.slice(0, 14000), urls };
 }
 
