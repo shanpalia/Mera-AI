@@ -128,7 +128,8 @@ function addMessage(role, content, messageId = null, attachments = []) {
   if (messageId) row.dataset.messageId = messageId;
   const avatar = document.createElement("div");
   avatar.className = "msg-avatar";
-  avatar.textContent = role === "user" ? "U" : "M";
+  if (role === "user") { avatar.textContent = "U"; }
+  else { const logo = document.createElement("img"); logo.src = "./icon.webp?v=3"; logo.alt = "Mera AI"; logo.className = "thinking-avatar-icon"; avatar.append(logo); }
   const messageBody = document.createElement("div");
   messageBody.className = "message-body";
   const bubble = document.createElement("div");
