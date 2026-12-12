@@ -132,7 +132,7 @@ export default {
 
         let reply = "";
         try {
-          const selectedModel = isAdmin ? "@cf/openai/gpt-oss-20b" : "@cf/meta/llama-3.2-3b-instruct";
+          const selectedModel = isAdmin ? "@cf/openai/gpt-oss-120b" : "@cf/meta/llama-3.2-3b-instruct";
           const modelOptions = {
             messages,
             max_tokens: isAdmin ? 1200 : 900,
