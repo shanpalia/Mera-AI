@@ -538,9 +538,19 @@ $("chatForm").addEventListener("submit", async event => {
     waiting.scrollIntoView({behavior:"smooth",block:"end"});
     $("messages").scrollTop = $("messages").scrollHeight;
     try {
+      const wantsBackgroundRemoval = attachmentsForSend.some(file => file.type.startsWith("image/")) &&
+        /\b(remove|erase|delete|cut\s*out)\s+(the\s+)?background\b|\bbackground\s+(remove|hatao|hatana|nikal)\b|\btransparent\s+background\b|\bbg\s*remove\b|background\s+ko\s+(hatao|hataiye|nikalo)|बैकग्राउंड\s*(हटाओ|हटा दो|हटा दें|हटाना|निकालो)|पृष्ठभूमि\s*(हटाओ|हटा दो|हटाएं)/i.test(content);
+      let localBackgroundResult = null;
+      let requestMessage = content;
+      if (wantsBackgroundRemoval) {
+        waiting.querySelector(".thinking-label").textContent = "Removing background";
+        const imageFile = attachmentsForSend.find(file => file.type.startsWith("image/"));
+        localBackgroundResult = await processBackgroundAttachment(imageFile);
+        requestMessage = "The attached image has a transparent background. Please briefly confirm the image is ready.";
+      }
       const result = await api("/chat", {
         method: "POST",
-        body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + content : content, attachments: attachmentsForSend.map(file => file.type.startsWith("image/") ? {name:file.name,type:file.type,data:file.data} : {name:file.name,type:file.type,text:file.text}), edit_message_id: editingMessageId })
+        body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + requestMessage : requestMessage, attachments: attachmentsForSend.map(file => file.type.startsWith("image/") ? {name:file.name,type:file.type,data:file.data} : {name:file.name,type:file.type,text:file.text}), edit_message_id: editingMessageId })
       });
       waiting.remove();
       if (userRow && result.user_message_id) userRow.dataset.messageId = result.user_message_id;
@@ -549,6 +559,28 @@ $("chatForm").addEventListener("submit", async event => {
       $("prompt").placeholder = "Message Mera AI...";
       $("send").title = "Send message";
       const assistantRow = addMessage("assistant", result.reply, result.assistant_message_id);
+      if (localBackgroundResult) {
+        const resultImage = document.createElement("img");
+        resultImage.className = "assistant-result-image";
+        resultImage.src = localBackgroundResult;
+        resultImage.alt = "Background removed transparent PNG";
+        resultImage.loading = "eager";
+        resultImage.decoding = "async";
+        assistantRow.querySelector(".bubble").append(resultImage);
+        resultImage.title = "Click to download transparent PNG";
+        resultImage.tabIndex = 0;
+        resultImage.setAttribute("role","button");
+        resultImage.setAttribute("aria-label","Download transparent PNG");
+        const downloadPng = () => {
+          const link = document.createElement("a");
+          link.href = localBackgroundResult;
+          link.download = "mera-ai-background-removed.png";
+          document.body.append(link);
+          link.click();
+          link.remove();
+        };
+        resultImage.addEventListener("click", downloadPng);
+      }
       if (result.image_data) {
         const resultImage = document.createElement("img");
         resultImage.className = "assistant-result-image";
@@ -595,6 +627,26 @@ document.querySelectorAll(".suggestion").forEach(button => button.addEventListen
   $("prompt").focus();
 }));
 
+async function processBackgroundAttachment(file) {
+  const { removeBackground } = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
+  const sourceBlob = await (await fetch(file.data)).blob();
+  const resultBlob = await removeBackground(sourceBlob, {
+    output: { format: "image/png", quality: 1 }
+  });
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(resultBlob);
+  });
+  file.name = file.name.replace(/\.[^.]+$/, "") + "-no-bg.png";
+  file.type = "image/png";
+  file.size = resultBlob.size;
+  file.data = dataUrl;
+  file.preview = dataUrl;
+  file.backgroundRemoved = true;
+  return dataUrl;
+}
 async function removeImageBackground(index, button) {
   const file = selectedAttachments[index];
   if (!file || !file.type.startsWith("image/") || file.processingBackground) return;
