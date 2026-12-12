@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mera-ai-memory-api",
+  "main": "index.js",
+  "compatibility_date": "2026-12-11",
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mera-ai-memory",
+      "database_id": "de52cc77-3683-49b2-87ce-62f57d7e7905"
+    }
+  ],
+  "vars": {
+    "FIREBASE_PROJECT_ID": "shanpalia-apk-hub",
+    "ADMIN_UID": "HejgQfydLNaJyIqGP8ZDAvkP9jT2"
+  }
+}
