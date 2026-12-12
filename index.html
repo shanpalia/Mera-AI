@@ -145,6 +145,25 @@
       <p class="memory-note">Abhi directory aur search/filter ready hain. Connect karne ke liye har provider ka OAuth/API setup aur server-side secure token storage alag se configure karna hoga.</p>
     </section>
   </div>
+  <div id="githubConnectModal" class="memory-modal hidden" role="dialog" aria-modal="true" aria-labelledby="githubConnectTitle">
+    <section class="memory-panel github-connect-panel">
+      <header class="memory-head"><div><p class="eyebrow">SECURE OAUTH CONNECTION</p><h2 id="githubConnectTitle">Connect GitHub</h2><p class="muted">Authorize Mera AI using GitHub Device Flow.</p></div><button id="closeGithubConnect" class="memory-close" aria-label="Close">×</button></header>
+      <p id="githubConnectStatus" class="memory-status" role="status">Checking connection…</p>
+      <div id="githubDeviceArea" class="github-device-area hidden">
+        <p>1. GitHub authorization page खोलें:</p>
+        <a id="githubVerifyLink" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">Open GitHub Device Authorization</a>
+        <p>2. यह one-time code GitHub पर दर्ज करें:</p>
+        <div class="github-device-code"><strong id="githubUserCode">------</strong><button id="copyGithubCode" type="button" class="text-button">Copy code</button></div>
+        <p class="memory-note">Code केवल इस authorization के लिए है। GitHub पर permission approve करने के बाद यह window अपने-आप connection verify करेगी।</p>
+      </div>
+      <div class="github-connect-actions">
+        <button id="startGithubConnect" class="primary" type="button">Connect GitHub</button>
+        <button id="testGithubConnect" class="text-button hidden" type="button">Test connection</button>
+        <button id="disconnectGithub" class="memory-delete hidden" type="button">Disconnect</button>
+      </div>
+      <p class="memory-note">Mera AI केवल read:user और public_repo permissions माँगता है। Token Cloudflare पर AES-GCM encryption के साथ सेव होता है।</p>
+    </section>
+  </div>
   <div id="memoryModal" class="memory-modal hidden" role="dialog" aria-modal="true" aria-labelledby="memoryTitle">
     <section class="memory-panel">
       <header class="memory-head"><div><p class="eyebrow">PERSONALIZATION</p><h2 id="memoryTitle">Memory Manager</h2><p class="muted">Mera AI द्वारा याद रखी गई बातें यहाँ देखें और मैनेज करें।</p></div><button id="closeMemories" class="memory-close" aria-label="Close">×</button></header>
