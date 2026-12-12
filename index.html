@@ -70,9 +70,12 @@
       </section>
       <form id="chatForm" class="composer-wrap">
         <div class="composer">
+          <button id="attachButton" class="attach-button" type="button" aria-label="Attach a file or image" title="Attach files or images">＋</button>
+          <input id="fileInput" type="file" accept="image/*,.txt,.md,.csv,.json" multiple hidden />
           <textarea id="prompt" rows="1" placeholder="Message Mera AI..." aria-label="Message Mera AI"></textarea>
           <button id="send" class="send" type="submit" aria-label="Send message">↑</button>
         </div>
+        <div id="attachmentTray" class="attachment-tray hidden"></div>
         <p class="disclaimer">Mera AI can make mistakes. Check important information.</p>
       </form>
       <footer><strong>Mera AI</strong> <span>•</span> By PaliaAPK HUB <span>•</span> Developer: Shan Palia</footer>
