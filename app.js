@@ -651,7 +651,6 @@ $("chatForm").addEventListener("submit", async event => {
           if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showFullImage(); }
         });
       }
-      if (result.image_id) await attachStoredImage(assistantRow,result.image_id);
       if (result.image_data) {
         const resultImage = document.createElement("img");
         resultImage.className = "assistant-result-image";
