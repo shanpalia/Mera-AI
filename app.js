@@ -227,16 +227,16 @@ function addMessage(role, content, messageId = null, attachments = []) {
   $("messages").scrollTop = $("messages").scrollHeight;
   return row;
 }
-async function attachStoredImage(row, imageId) {
-  if (!row || !imageId) return;
+async function attachStoredImage(row, imageId, role = "assistant") {
+  if (!row || !imageId || !auth.currentUser) return;
   const token = await auth.currentUser.getIdToken();
   const response = await fetch(API + "/image?id=" + encodeURIComponent(imageId), {headers:{Authorization:"Bearer " + token}});
   if (!response.ok) return;
   const blob = await response.blob();
   const image = document.createElement("img");
-  image.className = "assistant-result-image";
+  image.className = role === "user" ? "user-message-image" : "assistant-result-image";
   image.src = URL.createObjectURL(blob);
-  image.alt = "Saved image";
+  image.alt = role === "user" ? "Uploaded image" : "Saved image";
   image.loading = "eager";
   image.decoding = "async";
   image.title = "Click to view full size";
@@ -304,7 +304,7 @@ async function openConversation(id) {
   if (!data.messages?.length) $("welcome").classList.remove("hidden");
   else {
     $("welcome").classList.add("hidden");
-    for (const m of data.messages) { const row = addMessage(m.role, m.content, m.id); if (m.image_id) await attachStoredImage(row,m.image_id); }
+    for (const m of data.messages) { const row = addMessage(m.role, m.content, m.id); if (m.image_id) await attachStoredImage(row,m.image_id,m.role); }
   }
   await loadConversations();
 }
