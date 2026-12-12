@@ -39,3 +39,45 @@
 .thinking-dots i:nth-child(2){animation-delay:.16s}.thinking-dots i:nth-child(3){animation-delay:.32s}
 @keyframes thinkingPulse{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 @media(max-width:700px){.topbar-brand{display:none}.topbar{justify-content:space-between}.chat-area{padding:24px 15px}.messages{gap:21px}.bubble{max-width:90%}.composer-wrap{padding:0 13px}}
+
+
+/* Mera AI brand system */
+:root{
+  --mera-green:#0f7654;
+  --mera-green-dark:#0b5d43;
+  --mera-mint:#e7f6ee;
+  --mera-ink:#18352a;
+  --mera-muted:#71867a;
+}
+.brand-mark{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:linear-gradient(145deg,#35c993 0%,#16835e 58%,#0b5d43 100%);
+  border:1px solid #ffffff55;
+  box-shadow:0 9px 22px #0f765433,inset 0 1px 0 #ffffff55;
+  letter-spacing:-2px;
+}
+.brand-mark:after{
+  content:"";
+  position:absolute;
+  width:34px;height:34px;
+  right:-12px;top:-13px;
+  border:1px solid #ffffff50;
+  border-radius:50%;
+  z-index:-1;
+}
+.side-brand b{color:var(--mera-ink);letter-spacing:-.35px}
+.side-brand small{color:var(--mera-green);font-weight:650;letter-spacing:.15px}
+.auth-card{border-color:#dcece3;box-shadow:0 22px 70px #0b5d4314}
+.auth-card h1 span{color:var(--mera-green)}
+.eyebrow{color:var(--mera-green)}
+.primary,.send{background:linear-gradient(135deg,#1b9a6c,#0f7654);box-shadow:0 4px 12px #0f765426}
+.primary:hover,.send:hover{background:linear-gradient(135deg,#16875f,#0b5d43)}
+.topbar-spark,.welcome-icon{background:linear-gradient(145deg,#e9f9f0,#d9f1e4);color:#0f7654}
+.role-pill{color:#0b6849;background:#e5f5ec}
+.main footer strong{color:#0f7654;font-weight:800}
+.main footer{letter-spacing:.12px}
+@media(max-width:700px){
+  .side-brand .brand-mark.small{width:42px;height:42px}
+}
