@@ -406,46 +406,45 @@ $("videoInput").addEventListener("change", event => {
   if (files.length) alert("Video option ready hai, lekin Mera AI ka current AI model abhi video ko dekhkar analyze nahi kar sakta. Video analysis feature abhi supported nahi hai.");
   event.target.value = "";
 });
+async function extractPdfText(file) {
+  const pdfjs = await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+  const pdf = await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const pageLimit = Math.min(pdf.numPages, 20);
+  let extracted = "";
+  for (let pageNo = 1; pageNo <= pageLimit; pageNo++) {
+    const page = await pdf.getPage(pageNo);
+    const content = await page.getTextContent();
+    extracted += "\n[Page " + pageNo + "]\n" + content.items.map(item => item.str || "").join(" ");
+    if (extracted.length >= 8500) break;
+  }
+  if (!extracted.trim()) throw new Error("PDF mein selectable text nahi mila. Scanned PDF ke liye OCR abhi available nahi hai.");
+  return extracted.slice(0, 9000) + (pdf.numPages > pageLimit ? "\n[Only first 20 pages extracted]" : "");
+}
 async function handlePickedFiles(event, kind) {
   const files = [...event.target.files];
   for (const file of files) {
     const image = file.type.startsWith("image/");
+    const pdfFile = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
     const textFile = /^(text\/|application\/json)/i.test(file.type) || /\.(txt|md|csv|json)$/i.test(file.name);
     if (kind === "photo" && !image) { alert("Please choose an image file."); continue; }
-    if (kind === "file" && !textFile) { alert("Abhi TXT, MD, CSV aur JSON files supported hain. PDF support abhi nahi hai."); continue; }
-    if (!image && !textFile) { alert("Unsupported file type."); continue; }
-    if (file.size > (image ? 3 : 1) * 1024 * 1024) { alert(file.name + " file size limit se badi hai."); continue; }
+    if (kind === "file" && !textFile && !pdfFile) { alert("Abhi PDF, TXT, MD, CSV aur JSON files supported hain."); continue; }
+    if (!image && !textFile && !pdfFile) { alert("Unsupported file type."); continue; }
+    if (file.size > (image ? 3 : pdfFile ? 10 : 1) * 1024 * 1024) { alert(file.name + (pdfFile ? " PDF 10 MB se badi hai." : " file size limit se badi hai.")); continue; }
     if (selectedAttachments.length >= 4) { alert("Ek message mein maximum 4 files attach kar sakte hain."); break; }
-    if (image) {
-      const dataUrl = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
-      selectedAttachments.push({name:file.name,type:file.type,size:file.size,data:dataUrl,preview:dataUrl});
-    } else {
-      const text = await file.text();
-      selectedAttachments.push({name:file.name,type:file.type,size:file.size,text,preview:""});
-    }
+    try {
+      if (image) {
+        const dataUrl = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+        selectedAttachments.push({name:file.name,type:file.type,size:file.size,data:dataUrl,preview:dataUrl});
+      } else {
+        const text = pdfFile ? await extractPdfText(file) : await file.text();
+        selectedAttachments.push({name:file.name,type:pdfFile ? "application/pdf" : file.type,size:file.size,text,preview:""});
+      }
+    } catch(error) { alert(file.name + " read nahi ho payi: " + error.message); }
   }
   renderAttachments();
   event.target.value = "";
 }
-$("fileInput").addEventListener("change", async event => {
-  const files = [...event.target.files];
-  for (const file of files) {
-    const image = file.type.startsWith("image/");
-    const textFile = /^(text\/|application\/json)/i.test(file.type) || /\.(txt|md|csv|json)$/i.test(file.name);
-    if (!image && !textFile) { alert("Abhi image, TXT, MD, CSV aur JSON files supported hain."); continue; }
-    if (file.size > (image ? 3 : 1) * 1024 * 1024) { alert(file.name + " file size limit se badi hai."); continue; }
-    if (selectedAttachments.length >= 4) { alert("Ek message mein maximum 4 files attach kar sakte hain."); break; }
-    if (image) {
-      const dataUrl = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
-      selectedAttachments.push({name:file.name,type:file.type,size:file.size,data:dataUrl,preview:dataUrl});
-    } else {
-      const text = await file.text();
-      selectedAttachments.push({name:file.name,type:file.type,size:file.size,text,preview:""});
-    }
-  }
-  renderAttachments();
-  event.target.value = "";
-});
 async function prepareAttachments() {
   return selectedAttachments.map(file => file.type.startsWith("image/")
     ? {name:file.name,type:file.type,data:file.data}
