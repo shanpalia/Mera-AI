@@ -123,7 +123,7 @@ async function loadConversations() {
     remove.className = "chat-delete";
     remove.title = "Delete chat";
     remove.setAttribute("aria-label", "Delete chat");
-    remove.textContent = "⌫";
+    remove.textContent = "🗑";
     remove.addEventListener("click", async event => {
       event.stopPropagation();
       if (!confirm("Is chat ko aur iske messages ko delete karna hai?")) return;
