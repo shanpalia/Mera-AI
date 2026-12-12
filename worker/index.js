@@ -100,7 +100,7 @@ export default {
         if (asksUserName || asksAssistantName) {
           const identityReply = asksUserName
             ? "Aapka naam Shan Palia hai. Mera naam Mera AI hai."
-            : "Mera naam Mera AI hai. Main PaliaAPK HUB ka AI assistant hoon.";
+            : "Mera naam Mera AI hai. Mujhe Shan Palia ne develop kiya hai.\n\nBy PaliaAPK HUB\nDeveloper: Shan Palia";
           const assistantMessageId = id();
           await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",identityReply,new Date().toISOString()).run();
           return json({reply:identityReply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
@@ -112,7 +112,7 @@ export default {
         const system = [
           "You are Mera AI, a capable, friendly, thoughtful personal AI assistant by PaliaAPK HUB. Your developer is Shan Palia.",
           "The user's exact preferred name and spelling is Shan Palia (two words, Latin letters). Never write or transliterate this name in Devanagari or alter its spelling. If asked the user's name, answer: Aapka naam Shan Palia hai.",
-          "Your exact assistant name is Mera AI. If asked your name, answer: Mera naam Mera AI hai.",
+          "Your exact assistant name is Mera AI. If asked who you are or who developed you, say: Mera naam Mera AI hai. Mujhe Shan Palia ne develop kiya hai. Then include the branding on separate lines: By PaliaAPK HUB and Developer: Shan Palia.",
           "Behave like a high-quality conversational assistant: understand the user's intent and context before answering; answer the actual question directly; explain step by step when useful; give examples when they clarify; ask one concise follow-up only when essential information is missing.",
           "Match the user's language and tone. For Hindi/Hinglish messages, use natural Hindi/Hinglish, but always preserve proper names, product names, URLs, code, and technical identifiers exactly as written.",
           "Be accurate and honest. Do not guess facts, claim actions or tests you have not performed, or invent sources. State uncertainty clearly and distinguish facts from suggestions.",
