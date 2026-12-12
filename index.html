@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="./icon.webp" />
   <meta name="description" content="Mera AI — Your Personal AI Assistant" />
   <title>Mera AI — Your Personal AI Assistant</title>
-  <link rel="stylesheet" href="./style.css?v=5" />
+  <link rel="stylesheet" href="./style.css?v=6" />
 </head>
 <body>
   <div id="authView" class="auth-wrap hidden">
@@ -81,6 +81,7 @@
         <div id="messages" class="messages"></div>
       </section>
       <form id="chatForm" class="composer-wrap">
+        <div id="attachmentTray" class="attachment-tray hidden"></div>
         <div class="composer">
           <div class="attach-wrap">
             <button id="attachButton" class="attach-button" type="button" aria-label="Attach files" title="Attach files">＋</button>
@@ -97,7 +98,6 @@
           <button id="voiceButton" class="voice-button" type="button" aria-label="Voice input" title="Speak to type"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button>
           <button id="send" class="send" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
         </div>
-        <div id="attachmentTray" class="attachment-tray hidden"></div>
         <p class="disclaimer">Mera AI can make mistakes. Check important information.</p>
       </form>
       <footer><strong>Mera AI</strong> <span>•</span> By PaliaAPK HUB <span>•</span> Developer: Shan Palia</footer>
@@ -175,6 +175,6 @@
       <p class="memory-note">आप केवल अपनी memories देख और बदल सकते हैं। हटाई गई memory आगे के AI जवाबों में उपयोग नहीं होगी।</p>
     </section>
   </div>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=6"></script>
 </body>
 </html>
