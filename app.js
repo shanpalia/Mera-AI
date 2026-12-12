@@ -543,10 +543,43 @@ $("chatForm").addEventListener("submit", async event => {
       let localBackgroundResult = null;
       let requestMessage = content;
       if (wantsBackgroundRemoval) {
-        waiting.querySelector(".thinking-label").textContent = "Removing background";
+        waiting.querySelector(".thinking-label").textContent = "Preparing image…";
         const imageFile = attachmentsForSend.find(file => file.type.startsWith("image/"));
-        localBackgroundResult = await processBackgroundAttachment(imageFile);
-        requestMessage = "The attached image has a transparent background. Please briefly confirm the image is ready.";
+        localBackgroundResult = await processBackgroundAttachment(imageFile, (label) => {
+          const status = waiting.querySelector(".thinking-label");
+          if (status) status.textContent = label;
+        });
+        waiting.remove();
+        const assistantRow = addMessage("assistant", "बैकग्राउंड हट गया है। Transparent PNG डाउनलोड करने के लिए इमेज पर क्लिक करें।");
+        const resultImage = document.createElement("img");
+        resultImage.className = "assistant-result-image";
+        resultImage.src = localBackgroundResult;
+        resultImage.alt = "Background removed transparent PNG";
+        resultImage.loading = "eager";
+        resultImage.decoding = "async";
+        resultImage.title = "Click to download transparent PNG";
+        resultImage.tabIndex = 0;
+        resultImage.setAttribute("role","button");
+        resultImage.setAttribute("aria-label","Download transparent PNG");
+        const downloadPng = () => {
+          const link = document.createElement("a");
+          link.href = localBackgroundResult;
+          link.download = "mera-ai-background-removed.png";
+          document.body.append(link);
+          link.click();
+          link.remove();
+        };
+        resultImage.addEventListener("click", downloadPng);
+        resultImage.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); downloadPng(); }
+        });
+        assistantRow.querySelector(".bubble").append(resultImage);
+        assistantRow.scrollIntoView({behavior:"smooth",block:"start"});
+        editingMessageId = null;
+        editingMessageRow = null;
+        $("prompt").placeholder = "Message Mera AI...";
+        $("send").title = "Send message";
+        return;
       }
       const result = await api("/chat", {
         method: "POST",
@@ -627,12 +660,30 @@ document.querySelectorAll(".suggestion").forEach(button => button.addEventListen
   $("prompt").focus();
 }));
 
-async function processBackgroundAttachment(file) {
+async function processBackgroundAttachment(file, onStatus = () => {}) {
+  onStatus("Loading background-removal AI…");
   const { removeBackground } = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
-  const sourceBlob = await (await fetch(file.data)).blob();
-  const resultBlob = await removeBackground(sourceBlob, {
-    output: { format: "image/png", quality: 1 }
+  onStatus("Optimizing photo…");
+  const originalBlob = await (await fetch(file.data)).blob();
+  const bitmap = await createImageBitmap(originalBlob);
+  const maxSide = 1280;
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", {alpha:false});
+  context.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  const optimizedBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.86));
+  if (!optimizedBlob) throw new Error("Photo optimize nahi ho payi.");
+  onStatus("Removing background…");
+  const resultBlob = await removeBackground(optimizedBlob, {
+    model: "isnet_fp16",
+    output: { format: "image/png", quality: 0.9 }
   });
+  onStatus("Finishing PNG…");
   const dataUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
