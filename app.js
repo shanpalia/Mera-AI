@@ -100,10 +100,24 @@ function showApp(user, role) {
   $("openMemories").hidden = !isAdmin;
   if (!isAdmin) $("memoryModal").classList.add("hidden");
 }
-function addMessage(role, content) {
+function escapeMessageHTML(value) {
+  return value.replace(/[&<>"\x27]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\x27":"&#39;"}[ch]));
+}
+function formatAssistantMessage(value) {
+  const safe = escapeMessageHTML(value);
+  return safe.split(/\n{2,}/).map(part => {
+    const block = part.trim();
+    if (!block) return "";
+    if (/^(?:[-*] ).+(?:\n[-*] .+)*$/.test(block)) return "<ul>" + block.split("\n").map(line => "<li>" + line.replace(/^[-*] /,"") + "</li>").join("") + "</ul>";
+    if (/^\d+\. .+(?:\n\d+\. .+)*$/.test(block)) return "<ol>" + block.split("\n").map(line => "<li>" + line.replace(/^\d+\. /,"") + "</li>").join("") + "</ol>";
+    return "<p>" + block.replace(/\n/g,"<br>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>") + "</p>";
+  }).join("");
+}
+function addMessage(role, content, messageId = null) {
   $("welcome").classList.add("hidden");
   const row = document.createElement("div");
   row.className = "msg " + (role === "user" ? "user" : "assistant");
+  if (messageId) row.dataset.messageId = messageId;
   const avatar = document.createElement("div");
   avatar.className = "msg-avatar";
   avatar.textContent = role === "user" ? "U" : "M";
@@ -111,7 +125,7 @@ function addMessage(role, content) {
   messageBody.className = "message-body";
   const bubble = document.createElement("div");
   bubble.className = "bubble";
-  bubble.textContent = content;
+  bubble.innerHTML = role === "assistant" ? formatAssistantMessage(content) : escapeMessageHTML(content).replace(/\n/g,"<br>");
   bubble.setAttribute("tabindex", "0");
   const actions = document.createElement("div");
   actions.className = "message-actions";
@@ -140,17 +154,34 @@ function addMessage(role, content) {
     const edit = document.createElement("button");
     edit.type = "button";
     edit.textContent = "Edit";
-    edit.addEventListener("click", () => { $("prompt").value = content; $("prompt").focus(); });
+    edit.addEventListener("click", async () => {
+      edit.disabled = true;
+      try {
+        if (row.dataset.messageId) {
+          await api("/messages", {method:"PATCH",body:JSON.stringify({id:row.dataset.messageId,content})});
+          await openConversation(currentConversation);
+          await loadConversations();
+        }
+        $("prompt").value = content;
+        $("prompt").focus();
+      } catch (error) { alert("Message edit nahi hua: " + error.message); }
+      finally { edit.disabled = false; }
+    });
     actions.append(edit);
   } else {
     const regenerate = document.createElement("button");
     regenerate.type = "button";
     regenerate.className = "regenerate-message";
     regenerate.textContent = "Regenerate";
-    regenerate.addEventListener("click", () => {
-      const prompts = Array.from($("messages").querySelectorAll(".msg.user .bubble"));
-      const lastPrompt = prompts.length ? prompts[prompts.length - 1].textContent : "";
-      if (lastPrompt.trim()) { $("prompt").value = lastPrompt; $("chatForm").requestSubmit(); }
+    regenerate.addEventListener("click", async () => {
+      if (!currentConversation || regenerate.disabled) return;
+      regenerate.disabled = true;
+      regenerate.textContent = "Generating…";
+      try {
+        const result = await api("/chat", {method:"POST",body:JSON.stringify({conversation_id:currentConversation,regenerate:true})});
+        bubble.innerHTML = formatAssistantMessage(result.reply);
+      } catch (error) { alert("Regenerate failed: " + error.message); }
+      finally { regenerate.disabled = false; regenerate.textContent = "Regenerate"; }
     });
     actions.append(regenerate);
   }
@@ -158,6 +189,7 @@ function addMessage(role, content) {
   row.append(avatar, messageBody);
   $("messages").append(row);
   $("messages").scrollTop = $("messages").scrollHeight;
+  return row;
 }
 async function loadConversations() {
   const data = await api("/conversations");
@@ -217,7 +249,7 @@ async function openConversation(id) {
   if (!data.messages?.length) $("welcome").classList.remove("hidden");
   else {
     $("welcome").classList.add("hidden");
-    data.messages.forEach(m => addMessage(m.role, m.content));
+    data.messages.forEach(m => addMessage(m.role, m.content, m.id));
   }
   await loadConversations();
 }
@@ -374,7 +406,7 @@ $("chatForm").addEventListener("submit", async event => {
   $("prompt").disabled = true;
   try {
     if (!currentConversation) await createConversationForMessage(content);
-    addMessage("user", content + (selectedAttachments.length ? "\n\nAttached: " + selectedAttachments.map(f=>f.name).join(", ") : ""));
+    const userRow = addMessage("user", content + (selectedAttachments.length ? "\n\nAttached: " + selectedAttachments.map(f=>f.name).join(", ") : ""));
     $("prompt").value = "";
     const waiting = document.createElement("div");
     waiting.className = "msg assistant";
@@ -395,7 +427,8 @@ $("chatForm").addEventListener("submit", async event => {
         body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + content : content, attachments: await prepareAttachments() })
       });
       waiting.remove();
-      addMessage("assistant", result.reply);
+      if (userRow && result.user_message_id) userRow.dataset.messageId = result.user_message_id;
+      addMessage("assistant", result.reply, result.assistant_message_id);
       clearAttachments();
     } catch (error) {
       waiting.remove();
