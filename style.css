@@ -457,3 +457,15 @@
 .message-actions button:hover{background:#eaf4ee;color:#176e4f}
 .message-actions .regenerate-message{color:#176e4f}
 @media(max-width:700px){.history-heading{display:none}.app.sidebar-open .history-heading{display:grid}}
+
+/* Readable assistant formatting */
+.bubble p{margin:0 0 10px}
+.bubble p:last-child{margin-bottom:0}
+.bubble ul,.bubble ol{margin:7px 0;padding-left:23px}
+.bubble li{padding:2px 0}
+.bubble strong{font-weight:750;color:#203b2e}
+.bubble em{font-style:italic}
+.bubble code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#e8f1eb;padding:2px 5px;border-radius:5px;font-size:.92em}
+.regenerate-message:disabled{opacity:.5;cursor:wait}
+#chatSearch{display:block}
+@media(max-width:700px){#chatSearch{display:none}.app.sidebar-open #chatSearch{display:block}}
