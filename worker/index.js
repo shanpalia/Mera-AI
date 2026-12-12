@@ -356,14 +356,21 @@ export default {
 
         let reply = "";
         try {
-          const selectedModel = imageAttachments.length ? "@cf/meta/llama-3.2-11b-vision-instruct" : (isAdmin ? "@cf/openai/gpt-oss-120b" : "@cf/meta/llama-3.2-3b-instruct");
-          const imageBytes = imageAttachments.length
-            ? Uint8Array.from(atob(imageAttachments[0].data.split(",")[1]), char => char.charCodeAt(0))
-            : null;
+          const selectedModel = imageAttachments.length ? "@cf/qwen/qwen3.8-27b" : (isAdmin ? "@cf/openai/gpt-oss-120b" : "@cf/meta/llama-3.2-3b-instruct");
+          if (imageAttachments.length) {
+            const lastMessage = messages[messages.length - 1];
+            const userText = typeof lastMessage.content === "string" && lastMessage.content.trim()
+              ? lastMessage.content
+              : "Please inspect the attached image carefully. Describe what is visible and follow the user's request.";
+            lastMessage.content = [
+              {type:"text",text:userText},
+              {type:"image_url",image_url:{url:imageAttachments[0].data}}
+            ];
+          }
           const modelOptions = {
             messages,
-            ...(imageBytes ? { image: Array.from(imageBytes) } : {}),
-            max_tokens: isAdmin ? 1200 : 900,
+            max_tokens: imageAttachments.length ? 1400 : (isAdmin ? 1200 : 900),
+            ...(imageAttachments.length ? {reasoning_effort:"low"} : {}),
             temperature: 0.5
           };
           const result = await env.AI.run(selectedModel, modelOptions);
