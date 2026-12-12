@@ -601,13 +601,20 @@ $("chatForm").addEventListener("submit", async event => {
           const status = waiting.querySelector(".thinking-label");
           if (status) status.textContent = label;
         });
+        waiting.querySelector(".thinking-label").textContent = "Saving photos to Recent Chats…";
+        // Keep the on-screen result as full-resolution PNG; compact JPEG copies
+        // are made only for the chat-history archive.
+        const [historyOriginal, historyResult] = await Promise.all([
+          makeHistoryImage(imageFile.data, 2600000, 2400),
+          makeHistoryImage(localBackgroundResult, 7000000, 2800)
+        ]);
         const saved = await api("/image/local-result", {
           method:"POST",
           body:JSON.stringify({
             conversation_id:currentConversation,
             message:content,
-            original_image:imageFile.data,
-            result_image:localBackgroundResult
+            original_image:historyOriginal,
+            result_image:historyResult
           })
         });
         if (userRow && saved.user_message_id) userRow.dataset.messageId = saved.user_message_id;
@@ -709,6 +716,42 @@ document.querySelectorAll(".suggestion").forEach(button => button.addEventListen
   updateSendState();
   $("prompt").focus();
 }));
+
+async function makeHistoryImage(dataUrl, maxBytes = 2600000, maxSide = 2400) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.src = objectUrl;
+    await image.decode();
+    const baseScale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+    for (const dimensionScale of [1, 0.85, 0.7, 0.55]) {
+      const scale = baseScale * dimensionScale;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext("2d", {alpha:false});
+      if (!context) throw new Error("History image canvas unavailable.");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.9, 0.84, 0.78, 0.7]) {
+        const jpeg = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+        if (jpeg && jpeg.size <= maxBytes) {
+          return await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(jpeg);
+          });
+        }
+      }
+    }
+    throw new Error("Photo ko history ke liye optimize nahi kar paye.");
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 async function processBackgroundAttachment(file, onStatus = () => {}) {
   onStatus("Loading background-removal AI…");
