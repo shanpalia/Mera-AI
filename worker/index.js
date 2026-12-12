@@ -148,10 +148,19 @@ export default {
         message += textAttachments.join("");
         if (message.length > 32000) return json({error:"Message and attached text are too long"},413);
         if (imageAttachments.some(item => item.data.length > 4_200_000)) return json({error:"Image is too large. Please attach an image under 3 MB."},413);
-        if (!conversationId || !message) return json({error:"conversation_id and message are required"},400);
+        if (!conversationId || (!message && !body.regenerate)) return json({error:"conversation_id and message are required"},400);
         if (message.length > 12000) return json({error:"Message too long"},413);
         const conversation = await env.DB.prepare("SELECT id,title FROM conversations WHERE id=? AND user_id=?").bind(conversationId,uid).first();
         if (!conversation) return json({error:"Conversation not found"},404);
+        if (body.regenerate === true) {
+          const latest = await env.DB.prepare("SELECT id,role FROM messages WHERE user_id=? AND conversation_id=? ORDER BY created_at DESC LIMIT 1").bind(uid,conversationId).first();
+          if (latest && latest.role === "assistant") {
+            await env.DB.prepare("DELETE FROM messages WHERE id=? AND user_id=? AND conversation_id=?").bind(latest.id,uid,conversationId).run();
+          }
+          const lastUser = await env.DB.prepare("SELECT content FROM messages WHERE user_id=? AND conversation_id=? AND role='user' ORDER BY created_at DESC LIMIT 1").bind(uid,conversationId).first();
+          if (!lastUser || !lastUser.content) return json({error:"No user message to regenerate"},400);
+          message = lastUser.content;
+        }
         const existingCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM messages WHERE user_id=? AND conversation_id=?").bind(uid,conversationId).first();
         if (!existingCount?.total) {
           const chatTitle = message.replace(/\s+/g," ").trim().slice(0,64) || "New Chat";
@@ -160,8 +169,10 @@ export default {
 
         const previous = await env.DB.prepare("SELECT role,content FROM messages WHERE user_id=? AND conversation_id=? ORDER BY created_at DESC LIMIT 20").bind(uid,conversationId).all();
         const memories = await env.DB.prepare("SELECT memory FROM memories WHERE user_id=? ORDER BY updated_at DESC LIMIT 15").bind(uid).all();
-        const userMessageId = id();
-        await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(userMessageId,conversationId,uid,"user",message,new Date().toISOString()).run();
+        const userMessageId = body.regenerate === true ? null : id();
+        if (body.regenerate !== true) {
+          await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(userMessageId,conversationId,uid,"user",message,new Date().toISOString()).run();
+        }
 
         // Resolve identity questions deterministically so old chat history cannot override the user's preferred name.
         const normalizedMessage = message.toLowerCase().replace(/[?？!.,।]/g, " ").replace(/\s+/g, " ").trim();
