@@ -22,6 +22,7 @@ let mode = "login";
 let currentConversation = null;
 let conversations = [];
 let pendingGuestMessage = "";
+let selectedAttachments = [];
 
 function authMessage(text, error = true) {
   $("authMessage").textContent = text;
@@ -110,11 +111,34 @@ async function loadConversations() {
   conversations = data.conversations || [];
   $("chatList").replaceChildren();
   conversations.forEach(item => {
+    const wrap = document.createElement("div");
+    wrap.className = "chat-row" + (item.id === currentConversation ? " active" : "");
     const button = document.createElement("button");
-    button.className = "chat-item" + (item.id === currentConversation ? " active" : "");
+    button.className = "chat-item";
     button.textContent = item.title || "New Chat";
+    button.title = item.title || "New Chat";
     button.addEventListener("click", () => openConversation(item.id));
-    $("chatList").append(button);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "chat-delete";
+    remove.title = "Delete chat";
+    remove.setAttribute("aria-label", "Delete chat");
+    remove.textContent = "⋯";
+    remove.addEventListener("click", async event => {
+      event.stopPropagation();
+      if (!confirm("Is chat ko aur iske messages ko delete karna hai?")) return;
+      remove.disabled = true;
+      try {
+        await api("/conversations?id=" + encodeURIComponent(item.id), {method:"DELETE"});
+        if (currentConversation === item.id) resetChatView();
+        await loadConversations();
+      } catch (error) {
+        alert("Chat delete nahi hui: " + error.message);
+        remove.disabled = false;
+      }
+    });
+    wrap.append(button, remove);
+    $("chatList").append(wrap);
   });
 }
 function resetChatView() {
@@ -142,11 +166,16 @@ async function openConversation(id) {
   }
   await loadConversations();
 }
-$("newChat").addEventListener("click", resetChatView);
+$("newChat").addEventListener("click", () => {
+  resetChatView();
+  clearAttachments();
+  $("prompt").focus();
+});
 $("logout").addEventListener("click", () => signOut(auth));
 $("chatForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const content = $("prompt").value.trim();
+  const typedContent = $("prompt").value.trim();
+  const content = typedContent || (selectedAttachments.length ? "Please review the attached file(s)." : "");
   if (!content) return;
   if (!auth.currentUser) {
     pendingGuestMessage = content;
@@ -162,7 +191,7 @@ $("chatForm").addEventListener("submit", async event => {
   $("prompt").disabled = true;
   try {
     if (!currentConversation) await createConversationForMessage(content);
-    addMessage("user", content);
+    addMessage("user", content + (selectedAttachments.length ? "\\n\\nAttached: " + selectedAttachments.map(f=>f.name).join(", ") : ""));
     $("prompt").value = "";
     const waiting = document.createElement("div");
     waiting.className = "msg assistant";
@@ -180,10 +209,10 @@ $("chatForm").addEventListener("submit", async event => {
     try {
       const result = await api("/chat", {
         method: "POST",
-        body: JSON.stringify({ conversation_id: currentConversation, message: content })
+        body: JSON.stringify({ conversation_id: currentConversation, message: content, attachments: await prepareAttachments() })
       });
       waiting.remove();
-      addMessage("assistant", result.reply);
+      addMessage("assistant", result.reply);\n      clearAttachments();
     } catch (error) {
       waiting.remove();
       addMessage("assistant", "Maaf kijiye, abhi jawab nahi mil paya: " + error.message);
@@ -198,7 +227,68 @@ document.querySelectorAll(".suggestion").forEach(button => button.addEventListen
   $("prompt").value = button.dataset.prompt;
   $("prompt").focus();
 }));
-$("prompt").addEventListener("keydown", event => {
+
+function clearAttachments() {
+  selectedAttachments = [];
+  $("attachmentTray").replaceChildren();
+  $("attachmentTray").classList.add("hidden");
+  $("fileInput").value = "";
+}
+function renderAttachments() {
+  const tray = $("attachmentTray");
+  tray.replaceChildren();
+  tray.classList.toggle("hidden", !selectedAttachments.length);
+  selectedAttachments.forEach((file,index) => {
+    const chip = document.createElement("div");
+    chip.className = "attachment-chip";
+    if (file.type.startsWith("image/")) {
+      const img = document.createElement("img");
+      img.src = file.preview;
+      img.alt = file.name;
+      chip.append(img);
+    } else {
+      const glyph = document.createElement("span");
+      glyph.className = "file-glyph";
+      glyph.textContent = "▤";
+      chip.append(glyph);
+    }
+    const name = document.createElement("span");
+    name.textContent = file.name;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label","Remove " + file.name);
+    remove.addEventListener("click",()=>{selectedAttachments.splice(index,1);renderAttachments();});
+    chip.append(name,remove);
+    tray.append(chip);
+  });
+}
+$("attachButton").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", async event => {
+  const files = [...event.target.files];
+  for (const file of files) {
+    const image = file.type.startsWith("image/");
+    const textFile = /^(text\\/|application\\/json)/i.test(file.type) || /\\.(txt|md|csv|json)$/i.test(file.name);
+    if (!image && !textFile) { alert("Abhi image, TXT, MD, CSV aur JSON files supported hain."); continue; }
+    if (file.size > (image ? 3 : 1) * 1024 * 1024) { alert(file.name + " file size limit se badi hai."); continue; }
+    if (selectedAttachments.length >= 4) { alert("Ek message mein maximum 4 files attach kar sakte hain."); break; }
+    if (image) {
+      const dataUrl = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+      selectedAttachments.push({name:file.name,type:file.type,size:file.size,data:dataUrl,preview:dataUrl});
+    } else {
+      const text = await file.text();
+      selectedAttachments.push({name:file.name,type:file.type,size:file.size,text,preview:""});
+    }
+  }
+  renderAttachments();
+  event.target.value = "";
+});
+async function prepareAttachments() {
+  return selectedAttachments.map(file => file.type.startsWith("image/")
+    ? {name:file.name,type:file.type,data:file.data}
+    : {name:file.name,type:file.type,text:file.text});
+}
+\n$("prompt").addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
     $("chatForm").requestSubmit();
