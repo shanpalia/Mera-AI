@@ -228,3 +228,41 @@
   .sidebar{width:74px;min-width:74px;padding:15px 9px}
   .side-brand .brand-mark.small{width:42px;height:42px;flex-basis:42px}
 }
+
+
+/* Sidebar layout fix: scrollable history and anchored account footer */
+.app{height:100vh;min-height:100vh;overflow:hidden}
+.sidebar{
+  height:100vh;
+  min-height:0;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+.sidebar .side-brand,
+.sidebar>.new-chat,
+.sidebar>.memory-nav,
+.sidebar>.side-label,
+.sidebar .side-bottom{flex:0 0 auto}
+.sidebar .chat-list{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  align-content:start;
+  padding:0 2px 10px 0;
+  scrollbar-width:thin;
+  scrollbar-color:#c8d9cf transparent;
+}
+.sidebar .side-bottom{
+  margin-top:auto;
+  background:#f0f6f2;
+  padding-top:8px;
+}
+.sidebar .user-chip{
+  border-top:1px solid #dfe8e3;
+}
+@media(max-width:700px){
+  .app{height:100vh;overflow:hidden}
+  .sidebar{height:100vh;min-height:0}
+}
