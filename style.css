@@ -409,3 +409,42 @@
 .copy-message{border:0;background:transparent;color:#71847a;font-size:11px;padding:4px 7px;border-radius:6px;cursor:pointer}
 .copy-message:hover{background:#edf5f0;color:#176e4f}
 @media(max-width:700px){.message-body{max-width:88%}}
+
+
+/* Full ChatGPT-style responsive shell */
+.mobile-menu-button{display:none;width:38px;height:38px;border:1px solid #e2ebe5;border-radius:10px;background:#fff;color:#315443;font-size:18px;align-items:center;justify-content:center}
+.topbar{justify-content:space-between}
+.topbar-brand{display:flex}
+.chat-area{width:min(100%,900px);padding-left:34px;padding-right:34px}
+.composer-wrap{width:min(100%,900px);padding-left:34px;padding-right:34px}
+.messages{width:100%}
+.msg{width:100%}
+.message-body{max-width:min(84%,760px)}
+.bubble{overflow-wrap:anywhere}
+@media(max-width:700px){
+  .app{position:relative}
+  .sidebar{position:fixed;inset:0 auto 0 0;width:280px;min-width:280px;height:100dvh;z-index:31;transform:translateX(-105%);transition:transform .22s ease;box-shadow:12px 0 35px #142c201c;padding:18px 15px}
+  .app.sidebar-open .sidebar{transform:translateX(0)}
+  .app.sidebar-open:after{content:"";position:fixed;inset:0;background:#10271f66;z-index:30}
+  .app.sidebar-open .side-label,.app.sidebar-open .chat-list,.app.sidebar-open .user-meta,.app.sidebar-open .logout{display:initial}
+  .app.sidebar-open .side-brand{justify-content:flex-start}
+  .app.sidebar-open .side-brand>div:last-child{display:block}
+  .app.sidebar-open .nav-action{justify-content:flex-start;padding:0 12px;font-size:13px;gap:12px}
+  .app.sidebar-open .nav-icon{font-size:17px}
+  .app.sidebar-open .nav-chevron{display:block}
+  .app.sidebar-open .side-bottom{display:block}
+  .app.sidebar-open .user-chip{justify-content:flex-start}
+  .app.sidebar-open .logout{padding-left:49px}
+  .topbar{height:58px;min-height:58px;justify-content:flex-start;gap:12px;padding:0 14px}
+  .mobile-menu-button{display:inline-flex;flex:0 0 38px}
+  .topbar-brand{display:flex;min-width:0;flex:1}
+  .topbar-brand .topbar-divider,.topbar-brand .topbar-section{display:none}
+  .topbar-right{margin-left:auto}
+  .chat-area{width:100%;padding:24px 16px 15px}
+  .composer-wrap{width:100%;padding:0 13px}
+  .message-body{max-width:calc(100% - 42px)}
+}
+@media(min-width:701px){
+  .mobile-menu-button{display:none}
+  .sidebar{transform:none!important}
+}
