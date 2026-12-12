@@ -357,9 +357,12 @@ export default {
         let reply = "";
         try {
           const selectedModel = imageAttachments.length ? "@cf/meta/llama-3.2-11b-vision-instruct" : (isAdmin ? "@cf/openai/gpt-oss-120b" : "@cf/meta/llama-3.2-3b-instruct");
+          const imageBytes = imageAttachments.length
+            ? Uint8Array.from(atob(imageAttachments[0].data.split(",")[1]), char => char.charCodeAt(0))
+            : null;
           const modelOptions = {
             messages,
-            ...(imageAttachments.length ? { image: imageAttachments[0].data } : {}),
+            ...(imageBytes ? { image: Array.from(imageBytes) } : {}),
             max_tokens: isAdmin ? 1200 : 900,
             temperature: 0.5
           };
