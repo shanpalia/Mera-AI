@@ -378,7 +378,7 @@ async function renderLibrary() {
 $("libraryInput").addEventListener("change",async event=>{
   const files=[...event.target.files];
   for(const file of files){
-    if(file.size>15*1024*1024){$("libraryStatus").textContent=file.name+" 15 MB se badi hai.";continue;}
+    if(file.size>100*1024*1024){$("libraryStatus").textContent=file.name+" 100 MB se badi hai. Is browser mein maximum 100 MB per file hai.";continue;}
     try{
       await libraryRequest("readwrite",store=>store.put({id:crypto.randomUUID(),name:file.name,type:file.type,size:file.size,savedAt:Date.now(),blob:file}));
       $("libraryStatus").textContent="File Library mein save ho gayi.";
