@@ -40,7 +40,7 @@ async function verifyFirebaseToken(token, projectId) {
 
 
 function needsInternetSearch(message) {
-  return /\\b(latest|today|current|now|recent|this week|breaking|news|weather|forecast|price|rate|score|result|update|trending|search the web|search internet|internet|online|source|citation)\\b|आज|अभी|ताज़ा|ताजा|लेटेस्ट|मौसम|खबर|समाचार|भाव|कीमत|रेट|इंटरनेट|वेब पर|सर्च करो|खोजो|कब हुआ|कौन है|कितना है/i.test(message);
+  return /\b(latest|today|current|now|recent|this week|breaking|news|weather|forecast|price|rate|score|result|update|trending|search the web|search internet|internet|online|source|citation)\b|आज|अभी|ताज़ा|ताजा|लेटेस्ट|मौसम|खबर|समाचार|भाव|कीमत|रेट|इंटरनेट|वेब पर|सर्च करो|खोजो|कब हुआ|कौन है|कितना है/i.test(message);
 }
 
 async function runTavilySearch(env, query) {
