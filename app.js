@@ -606,7 +606,7 @@ $("chatForm").addEventListener("submit", async event => {
         // are made only for the chat-history archive.
         const [historyOriginal, historyResult] = await Promise.all([
           makeHistoryImage(imageFile.data, 2600000, 2400),
-          makeHistoryImage(localBackgroundResult, 7000000, 2800)
+          makeHistoryImage(localBackgroundResult, 5500000, 2800)
         ]);
         const saved = await api("/image/local-result", {
           method:"POST",
