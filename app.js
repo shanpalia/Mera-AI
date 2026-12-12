@@ -141,7 +141,7 @@ function addMessage(role, content, messageId = null, attachments = []) {
       image.className = "user-message-image";
       image.src = file.preview;
       image.alt = file.name || "Uploaded image";
-      image.loading = "lazy";
+      image.loading = "eager";
       bubble.append(image);
     });
   }
@@ -536,8 +536,14 @@ $("chatForm").addEventListener("submit", async event => {
     waitingBubble.innerHTML = '<span class="thinking-label">Thinking</span><span class="thinking-dots" aria-label="Thinking"><i></i><i></i><i></i></span>';
     waiting.append(waitingAvatar, waitingBubble);
     $("messages").append(waiting);
-    waiting.scrollIntoView({behavior:"smooth",block:"end"});
-    $("messages").scrollTop = $("messages").scrollHeight;
+    const focusLatestMessage = () => {
+      waiting.scrollIntoView({behavior:"smooth",block:"end"});
+      $("messages").scrollTop = $("messages").scrollHeight;
+    };
+    focusLatestMessage();
+    // The sent photo may finish loading after the first scroll and shift the chat.
+    const sentImages = [...userRow.querySelectorAll(".user-message-image")];
+    Promise.all(sentImages.map(img => img.decode().catch(() => {}))).then(focusLatestMessage);
     try {
       const wantsBackgroundRemoval = attachmentsForSend.some(file => file.type.startsWith("image/")) &&
         /\b(remove|erase|delete|cut\s*out)\s+(the\s+)?background\b|\bbackground\s+(remove|hatao|hatana|nikal)\b|\btransparent\s+background\b|\bbg\s*remove\b|background\s+ko\s+(hatao|hataiye|nikalo)|बैकग्राउंड\s*(हटाओ|हटा दो|हटा दें|हटाना|निकालो)|पृष्ठभूमि\s*(हटाओ|हटा दो|हटाएं)/i.test(content);
@@ -575,7 +581,9 @@ $("chatForm").addEventListener("submit", async event => {
           if (event.key === "Enter" || event.key === " ") { event.preventDefault(); downloadPng(); }
         });
         assistantRow.querySelector(".bubble").append(resultImage);
-        assistantRow.scrollIntoView({behavior:"smooth",block:"start"});
+        const focusBackgroundResult = () => assistantRow.scrollIntoView({behavior:"smooth",block:"start"});
+        resultImage.decode().then(focusBackgroundResult).catch(focusBackgroundResult);
+        focusBackgroundResult();
         editingMessageId = null;
         editingMessageRow = null;
         $("prompt").placeholder = "Message Mera AI...";
@@ -643,7 +651,10 @@ $("chatForm").addEventListener("submit", async event => {
           }
         });
       }
-      assistantRow.scrollIntoView({behavior:"smooth",block:"start"});
+      const finalImages = [...assistantRow.querySelectorAll(".assistant-result-image")];
+      const focusFinalResult = () => assistantRow.scrollIntoView({behavior:"smooth",block:"start"});
+      Promise.all(finalImages.map(img => img.decode().catch(() => {}))).then(focusFinalResult);
+      focusFinalResult();
       await loadConversations();
     } catch (error) {
       waiting.remove();
