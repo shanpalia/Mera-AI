@@ -589,6 +589,9 @@ $("chatForm").addEventListener("submit", async event => {
       const mentionsBackground = /\b(background|back ground|bg)\b|बैकग्राउंड|पृष्ठभूमि/.test(normalizedImageRequest);
       const asksToRemoveOrWhiten = /\b(remove|removal|erase|delete|cut ?out|hatao|hatana|nikalo|nikalna|white|whiten|safed|plain|clean)\b|हटाओ|हटा|निकालो|सफेद|व्हाइट|सफ़ेद/.test(normalizedImageRequest);
       const wantsBackgroundRemoval = hasImageAttachment && (
+        /\\b(remove|erase|delete|cut\\s*out)\\s+(the\\s+)?background\\b|\\bbackground\\s+(remove|hatao|hatana|nikal|white|whiten)\\b|\\b(white|plain\\s+white)\\s+background\\b|\\bmake\\s+(the\\s+)?background\\s+white\\b|\\btransparent\\s+background\\b|\\bbg\\s*remove\\b|बैकग्राउंड|पृष्ठभूमि/.test(normalizedImageRequest) ||
+        (mentionsBackground && asksToRemoveOrWhiten)
+      );
       let localBackgroundResult = null;
       let requestMessage = content;
       if (wantsBackgroundRemoval) {
