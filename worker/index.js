@@ -84,8 +84,8 @@ export default {
         const conversation = await env.DB.prepare("SELECT id FROM conversations WHERE id=? AND user_id=?").bind(conversationId,uid).first();
         if (!conversation) return json({error:"Conversation not found"},404);
 
-        const previous = await env.DB.prepare("SELECT role,content FROM messages WHERE user_id=? AND conversation_id=? ORDER BY created_at DESC LIMIT 12").bind(uid,conversationId).all();
-        const memories = await env.DB.prepare("SELECT memory FROM memories WHERE user_id=? ORDER BY updated_at DESC LIMIT 10").bind(uid).all();
+        const previous = await env.DB.prepare("SELECT role,content FROM messages WHERE user_id=? AND conversation_id=? ORDER BY created_at DESC LIMIT 20").bind(uid,conversationId).all();
+        const memories = await env.DB.prepare("SELECT memory FROM memories WHERE user_id=? ORDER BY updated_at DESC LIMIT 15").bind(uid).all();
         const userMessageId = id();
         await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(userMessageId,conversationId,uid,"user",message,new Date().toISOString()).run();
 
@@ -133,7 +133,12 @@ export default {
         let reply = "";
         try {
           const selectedModel = isAdmin ? "@cf/openai/gpt-oss-20b" : "@cf/meta/llama-3.2-3b-instruct";
-          const result = await env.AI.run(selectedModel, {messages,max_tokens:768,temperature:0.6});
+          const modelOptions = {
+            messages,
+            max_tokens: isAdmin ? 1200 : 900,
+            temperature: 0.5
+          };
+          const result = await env.AI.run(selectedModel, modelOptions);
           const rawReply = result?.response ?? result;
           const content = typeof rawReply === "string"
             ? rawReply
