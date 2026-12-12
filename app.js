@@ -584,7 +584,14 @@ $("chatForm").addEventListener("submit", async event => {
     const sentImages = [...userRow.querySelectorAll(".user-message-image")];
     Promise.all(sentImages.map(img => img.decode().catch(() => {}))).then(focusLatestMessage);
     try {
-      const wantsBackgroundRemoval = attachmentsForSend.some(file => file.type.startsWith("image/")) &&
+      const hasImageAttachment = attachmentsForSend.some(file => file.type.startsWith("image/"));
+      const normalizedImageRequest = content.normalize("NFKC").toLowerCase().replace(/[’']/g, "").replace(/\s+/g, " ").trim();
+      const mentionsBackground = /\b(background|back ground|bg)\b|बैकग्राउंड|पृष्ठभूमि/.test(normalizedImageRequest);
+      const asksToRemoveOrWhiten = /\b(remove|removal|erase|delete|cut ?out|hatao|hatana|nikalo|nikalna|white|whiten|safed|plain|clean)\b|हटाओ|हटा|निकालो|सफेद|व्हाइट|सफ़ेद/.test(normalizedImageRequest);
+      const wantsBackgroundRemoval = hasImageAttachment && (
+        /\b(remove|erase|delete|cut\s*out)\s+(the\s+)?background\b|\bbackground\s+(remove|hatao|hatana|nikal|white|whiten)\b|\b(white|plain\s+white)\s+background\b|\bmake\s+(the\s+)?background\s+white\b|\btransparent\s+background\b|\bbg\s*remove\b|बैकग्राउंड|पृष्ठभूमि/.test(normalizedImageRequest) ||
+        (mentionsBackground && asksToRemoveOrWhiten)
+      );
         /\b(remove|erase|delete|cut\s*out)\s+(the\s+)?background\b|\bbackground\s+(remove|hatao|hatana|nikal|white|whiten)\b|\bbackground\s+(ko\s*)?(safed|white)\s*(karo|kar\s+do|bana\s+do|kar\s+de)\b|\b(white|plain\s+white)\s+background\b|\bmake\s+(the\s+)?background\s+white\b|\btransparent\s+background\b|\bbg\s*remove\b|background\s+ko\s+(hatao|hataiye|nikalo|safed\s+(karo|kar\s+do))|बैकग्राउंड\s*(हटाओ|हटा दो|हटा दें|हटाना|निकालो|सफेद|व्हाइट)|बैकग्राउंड\s*(को\s*)?(सफेद|व्हाइट)\s*(करो|कर दो|बना दो|कर दें)|सफेद\s+बैकग्राउंड|व्हाइट\s+बैकग्राउंड|पृष्ठभूमि\s*(हटाओ|हटा दो|हटाएं|सफेद|सफ़ेद)/i.test(content);
       let localBackgroundResult = null;
       let requestMessage = content;
@@ -693,114 +700,69 @@ document.querySelectorAll(".suggestion").forEach(button => button.addEventListen
   $("prompt").focus();
 }));
 
-async function readExifOrientation(blob) {
-  try {
-    const bytes = new DataView(await blob.slice(0, 256 * 1024).arrayBuffer());
-    if (bytes.getUint16(0, false) !== 0xFFD8) return 1;
-    let offset = 2;
-    while (offset + 4 < bytes.byteLength) {
-      if (bytes.getUint8(offset) !== 0xFF) break;
-      const marker = bytes.getUint8(offset + 1);
-      const length = bytes.getUint16(offset + 2, false);
-      if (marker === 0xDA || marker === 0xD9) break;
-      if (marker === 0xE1 && length >= 10 &&
-          bytes.getUint32(offset + 4, false) === 0x45786966 &&
-          bytes.getUint16(offset + 8, false) === 0) {
-        const tiff = offset + 10;
-        const endian = bytes.getUint16(tiff, false);
-        const little = endian === 0x4949;
-        if (!little && endian !== 0x4D4D) return 1;
-        const u16 = p => bytes.getUint16(p, little);
-        const u32 = p => bytes.getUint32(p, little);
-        if (u16(tiff + 2) !== 42) return 1;
-        const ifd = tiff + u32(tiff + 4);
-        const count = u16(ifd);
-        for (let i = 0; i < count; i++) {
-          const entry = ifd + 2 + i * 12;
-          if (entry + 12 > bytes.byteLength) break;
-          if (u16(entry) === 0x0112) {
-            const value = u16(entry + 8);
-            return value >= 1 && value <= 8 ? value : 1;
-          }
-        }
-        return 1;
-      }
-      offset += 2 + length;
-    }
-  } catch {}
-  return 1;
-}
-
 async function processBackgroundAttachment(file, onStatus = () => {}) {
   onStatus("Loading background-removal AI…");
   const { removeBackground } = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
   onStatus("Preparing original photo…");
-  // Read EXIF ourselves and decode without automatic orientation. Then apply the
-  // orientation exactly once to the pixels before segmentation.
+  // Browser image decoding applies JPEG EXIF orientation. Drawing the decoded
+  // pixels to PNG normalizes orientation once and strips the EXIF metadata.
   const sourceData = file.originalData || file.data;
   const originalBlob = await (await fetch(sourceData)).blob();
-  const orientation = await readExifOrientation(originalBlob);
-  const bitmap = await createImageBitmap(originalBlob, {imageOrientation:"none"});
-  const swapsAxes = orientation >= 5 && orientation <= 8;
-  const rawWidth = bitmap.width, rawHeight = bitmap.height;
-  const orientedWidth = swapsAxes ? rawHeight : rawWidth;
-  const orientedHeight = swapsAxes ? rawWidth : rawHeight;
-  const maxSide = 2000;
-  const scale = Math.min(1, maxSide / Math.max(orientedWidth, orientedHeight));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(orientedWidth * scale));
-  canvas.height = Math.max(1, Math.round(orientedHeight * scale));
-  const context = canvas.getContext("2d", {alpha:false});
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.save();
-  context.scale(scale, scale);
-  switch (orientation) {
-    case 2: context.transform(-1, 0, 0, 1, rawWidth, 0); break;
-    case 3: context.transform(-1, 0, 0, -1, rawWidth, rawHeight); break;
-    case 4: context.transform(1, 0, 0, -1, 0, rawHeight); break;
-    case 5: context.transform(0, 1, 1, 0, 0, 0); break;
-    case 6: context.transform(0, 1, -1, 0, rawHeight, 0); break;
-    case 7: context.transform(0, -1, -1, 0, rawHeight, rawWidth); break;
-    case 8: context.transform(0, -1, 1, 0, 0, rawWidth); break;
+  const objectUrl = URL.createObjectURL(originalBlob);
+  try {
+    const image = new Image();
+    image.decoding = "async";
+    image.src = objectUrl;
+    await image.decode();
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+    if (!width || !height) throw new Error("Photo dimensions read nahi ho paye.");
+    const scale = Math.min(1, 2000 / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext("2d", {alpha:false});
+    if (!context) throw new Error("Photo canvas create nahi ho paya.");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const sourceBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    if (!sourceBlob) throw new Error("Photo prepare nahi ho payi.");
+    onStatus("Removing background with enhanced AI…");
+    const transparentBlob = await removeBackground(sourceBlob, {
+      model: "isnet",
+      output: { format: "image/png", quality: 1 }
+    });
+    onStatus("Adding clean white background…");
+    const cutoutBitmap = await createImageBitmap(transparentBlob);
+    const whiteCanvas = document.createElement("canvas");
+    whiteCanvas.width = cutoutBitmap.width;
+    whiteCanvas.height = cutoutBitmap.height;
+    const whiteContext = whiteCanvas.getContext("2d", {alpha:false});
+    if (!whiteContext) throw new Error("White background canvas create nahi ho paya.");
+    whiteContext.fillStyle = "#ffffff";
+    whiteContext.fillRect(0, 0, whiteCanvas.width, whiteCanvas.height);
+    whiteContext.drawImage(cutoutBitmap, 0, 0);
+    cutoutBitmap.close();
+    const resultBlob = await new Promise(resolve => whiteCanvas.toBlob(resolve, "image/png"));
+    if (!resultBlob) throw new Error("White background PNG nahi ban payi.");
+    onStatus("Finishing high-quality PNG…");
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(resultBlob);
+    });
+    file.name = file.name.replace(/\.[^.]+$/, "") + "-white-bg.png";
+    file.type = "image/png";
+    file.size = resultBlob.size;
+    file.data = dataUrl;
+    file.preview = dataUrl;
+    file.backgroundRemoved = true;
+    return dataUrl;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
   }
-  context.drawImage(bitmap, 0, 0, rawWidth, rawHeight);
-  context.restore();
-  bitmap.close();
-  const sourceBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-  if (!sourceBlob) throw new Error("Photo prepare nahi ho payi.");
-  onStatus("Removing background with enhanced AI…");
-  const transparentBlob = await removeBackground(sourceBlob, {
-    model: "isnet",
-    output: { format: "image/png", quality: 1 }
-  });
-  onStatus("Adding clean white background…");
-  // Composite the cut-out onto pure white so the result is visibly white, not a dark transparency checker.
-  const cutoutBitmap = await createImageBitmap(transparentBlob);
-  const whiteCanvas = document.createElement("canvas");
-  whiteCanvas.width = cutoutBitmap.width;
-  whiteCanvas.height = cutoutBitmap.height;
-  const whiteContext = whiteCanvas.getContext("2d", {alpha:false});
-  whiteContext.fillStyle = "#ffffff";
-  whiteContext.fillRect(0, 0, whiteCanvas.width, whiteCanvas.height);
-  whiteContext.drawImage(cutoutBitmap, 0, 0);
-  cutoutBitmap.close();
-  const resultBlob = await new Promise(resolve => whiteCanvas.toBlob(resolve, "image/png"));
-  if (!resultBlob) throw new Error("White background PNG nahi ban payi.");
-  onStatus("Finishing high-quality PNG…");
-  const dataUrl = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(resultBlob);
-  });
-  file.name = file.name.replace(/\.[^.]+$/, "") + "-no-bg.png";
-  file.type = "image/png";
-  file.size = resultBlob.size;
-  file.data = dataUrl;
-  file.preview = dataUrl;
-  file.backgroundRemoved = true;
-  return dataUrl;
 }
 async function removeImageBackground(index, button) {
   const file = selectedAttachments[index];
