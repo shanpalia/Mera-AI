@@ -694,9 +694,9 @@ async function processBackgroundAttachment(file, onStatus = () => {}) {
     if (!sourceBlob) throw new Error("Photo prepare nahi ho payi.");
   }
   bitmap.close();
-  onStatus("Removing background with high-quality AI…");
+  onStatus("Removing background with enhanced AI…");
   const transparentBlob = await removeBackground(sourceBlob, {
-    model: "isnet_fp16",
+    model: "isnet",
     output: { format: "image/png", quality: 1 }
   });
   onStatus("Adding clean white background…");
