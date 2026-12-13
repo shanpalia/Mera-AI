@@ -756,95 +756,73 @@ async function makeHistoryImage(dataUrl, maxBytes = 2600000, maxSide = 2400) {
 async function processBackgroundAttachment(file, onStatus = () => {}) {
   onStatus("Loading background-removal AI…");
   const { removeBackground } = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
-  onStatus("Preparing original photo…");
-  // Browser image decoding applies JPEG EXIF orientation. Drawing the decoded
-  // pixels to PNG normalizes orientation once and strips the EXIF metadata.
+  onStatus("Normalizing original photo orientation…");
   const sourceData = file.originalData || file.data;
   const originalBlob = await (await fetch(sourceData)).blob();
-  const objectUrl = URL.createObjectURL(originalBlob);
+  // Use the browser's EXIF-aware bitmap decoder exactly once. Do not add
+  // manual EXIF transforms on top of this; that double-rotates some devices.
+  let sourceBitmap;
   try {
-    const image = new Image();
-    image.decoding = "async";
-    image.src = objectUrl;
-    await image.decode();
-    const width = image.naturalWidth;
-    const height = image.naturalHeight;
+    sourceBitmap = await createImageBitmap(originalBlob);
+  } catch {
+    sourceBitmap = await createImageBitmap(originalBlob, {imageOrientation:"from-image"});
+  }
+  try {
+    const width = sourceBitmap.width;
+    const height = sourceBitmap.height;
     if (!width || !height) throw new Error("Photo dimensions read nahi ho paye.");
-    // Keep the source resolution up to 3000px; the previous 2000px cap
-    // softened portrait details unnecessarily on high-resolution phone photos.
     const scale = Math.min(1, 3000 / Math.max(width, height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
-    // Preserve the original pixels and alpha for segmentation. Do not bake a
-    // white background into the input: that can confuse masks around white clothes.
     const context = canvas.getContext("2d", {alpha:true});
     if (!context) throw new Error("Photo canvas create nahi ho paya.");
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const sourceBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    context.clearRect(0,0,canvas.width,canvas.height);
+    context.drawImage(sourceBitmap,0,0,canvas.width,canvas.height);
+    const sourceBlob = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
     if (!sourceBlob) throw new Error("Photo prepare nahi ho payi.");
-    onStatus("Removing background with enhanced AI…");
-    const transparentBlob = await removeBackground(sourceBlob, {
-      model: "isnet",
-      output: { format: "image/png", quality: 1 }
+    onStatus("Removing background…");
+    const transparentBlob = await removeBackground(sourceBlob,{
+      model:"isnet",
+      output:{format:"image/png",quality:1}
     });
     onStatus("Adding clean white background…");
     const cutoutBitmap = await createImageBitmap(transparentBlob);
-    const whiteCanvas = document.createElement("canvas");
-    whiteCanvas.width = cutoutBitmap.width;
-    whiteCanvas.height = cutoutBitmap.height;
-    const whiteContext = whiteCanvas.getContext("2d", {alpha:false});
-    if (!whiteContext) throw new Error("White background canvas create nahi ho paya.");
-    whiteContext.fillStyle = "#ffffff";
-    whiteContext.fillRect(0, 0, whiteCanvas.width, whiteCanvas.height);
-    whiteContext.drawImage(cutoutBitmap, 0, 0);
-    cutoutBitmap.close();
-
-    // Gentle, non-generative unsharp mask: improves edge clarity without
-    // redrawing facial features, changing pose, or inventing texture.
-    // Keep it bounded on large photos to avoid excessive memory/CPU on mobiles.
-    if (whiteCanvas.width * whiteCanvas.height <= 5_000_000) {
-      const frame = whiteContext.getImageData(0, 0, whiteCanvas.width, whiteCanvas.height);
-      const src = frame.data;
-      const out = new Uint8ClampedArray(src);
-      const w = whiteCanvas.width;
-      const h = whiteCanvas.height;
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1; x < w - 1; x++) {
-          const p = (y * w + x) * 4;
-          for (let channel = 0; channel < 3; channel++) {
-            const blur = (
-              src[p - 4 + channel] + src[p + 4 + channel] +
-              src[p - w * 4 + channel] + src[p + w * 4 + channel]
-            ) * 0.25;
-            out[p + channel] = Math.max(0, Math.min(255, src[p + channel] + (src[p + channel] - blur) * 0.28));
+    try {
+      const whiteCanvas = document.createElement("canvas");
+      whiteCanvas.width = cutoutBitmap.width;
+      whiteCanvas.height = cutoutBitmap.height;
+      const whiteContext = whiteCanvas.getContext("2d",{alpha:false});
+      if (!whiteContext) throw new Error("White background canvas create nahi ho paya.");
+      whiteContext.fillStyle="#ffffff";
+      whiteContext.fillRect(0,0,whiteCanvas.width,whiteCanvas.height);
+      whiteContext.drawImage(cutoutBitmap,0,0);
+      if (whiteCanvas.width * whiteCanvas.height <= 5000000) {
+        const frame=whiteContext.getImageData(0,0,whiteCanvas.width,whiteCanvas.height);
+        const src=frame.data, out=new Uint8ClampedArray(src), w=whiteCanvas.width, h=whiteCanvas.height;
+        for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
+          const p=(y*w+x)*4;
+          for(let ch=0;ch<3;ch++){
+            const blur=(src[p-4+ch]+src[p+4+ch]+src[p-w*4+ch]+src[p+w*4+ch])*0.25;
+            out[p+ch]=Math.max(0,Math.min(255,src[p+ch]+(src[p+ch]-blur)*0.18));
           }
         }
+        frame.data.set(out); whiteContext.putImageData(frame,0,0);
       }
-      frame.data.set(out);
-      whiteContext.putImageData(frame, 0, 0);
-    }
-    const resultBlob = await new Promise(resolve => whiteCanvas.toBlob(resolve, "image/png"));
-    if (!resultBlob) throw new Error("White background PNG nahi ban payi.");
-    onStatus("Finishing high-quality PNG…");
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(resultBlob);
-    });
-    file.name = file.name.replace(/\.[^.]+$/, "") + "-white-bg.png";
-    file.type = "image/png";
-    file.size = resultBlob.size;
-    file.data = dataUrl;
-    file.preview = dataUrl;
-    file.backgroundRemoved = true;
-    return dataUrl;
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
+      const resultBlob=await new Promise(resolve=>whiteCanvas.toBlob(resolve,"image/png"));
+      if(!resultBlob) throw new Error("White background PNG nahi ban payi.");
+      const dataUrl=await new Promise((resolve,reject)=>{
+        const reader=new FileReader(); reader.onload=()=>resolve(reader.result);
+        reader.onerror=reject; reader.readAsDataURL(resultBlob);
+      });
+      file.name=file.name.replace(/\.[^.]+$/,"")+"-white-bg.png";
+      file.type="image/png"; file.size=resultBlob.size;
+      file.data=dataUrl; file.preview=dataUrl; file.backgroundRemoved=true;
+      return dataUrl;
+    } finally { cutoutBitmap.close(); }
+  } finally { sourceBitmap.close(); }
 }
+
 async function removeImageBackground(index, button) {
   const file = selectedAttachments[index];
   if (!file || !file.type.startsWith("image/") || file.processingBackground) return;
