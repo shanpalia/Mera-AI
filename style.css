@@ -406,8 +406,11 @@
 .message-body .bubble{max-width:100%;width:fit-content}
 .msg.user .message-body{align-items:flex-end}
 .message-actions{display:flex;gap:6px;margin:4px 2px 0;opacity:.72}
-.copy-message{border:0;background:transparent;color:#71847a;font-size:11px;padding:4px 7px;border-radius:6px;cursor:pointer}
-.copy-message:hover{background:#edf5f0;color:#176e4f}
+.copy-message{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;border:0;background:transparent;color:#8b918e;padding:5px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}
+.copy-message svg{width:17px;height:17px;display:block}
+.copy-message:hover{background:#f0f1f0;color:#303633}
+.copy-message.is-copied{color:#16845b}
+.copy-message:focus-visible{outline:2px solid #7ab99b;outline-offset:1px}
 @media(max-width:700px){.message-body{max-width:88%}}
 
 
