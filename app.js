@@ -107,7 +107,9 @@ function escapeMessageHTML(value) {
 }
 function formatAssistantMessage(value) {
   const codeBlocks = [];
-  let safe = escapeMessageHTML(value).replace(/```([a-z0-9_-]*)\n([\s\S]*?)```/gi, (_, language, code) => {
+  // Normalize escaped Markdown punctuation sometimes emitted by upstream models.
+  const normalized = String(value ?? "").replace(/\\\\([|*_`[\]()])/g, "$1");
+  let safe = escapeMessageHTML(normalized).replace(/```([a-z0-9_-]*)\n([\s\S]*?)```/gi, (_, language, code) => {
     codeBlocks.push("<pre><code>" + code.trimEnd() + "</code></pre>");
     return "\n@@MERACODE" + (codeBlocks.length - 1) + "@@\n";
   });
@@ -115,6 +117,13 @@ function formatAssistantMessage(value) {
     const block = part.trim();
     if (!block) return "";
     if (/^@@MERACODE\d+@@$/.test(block)) return block;
+    const rows = block.split("\n").map(line => line.trim()).filter(Boolean);
+    if (rows.length >= 2 && rows.every(line => /^\|.*\|$/.test(line)) && /^\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?$/.test(rows[1])) {
+      const cells = line => line.replace(/^\|/,"").replace(/\|$/,"").split("|").map(cell => cell.trim());
+      const headers = cells(rows[0]);
+      const bodyRows = rows.slice(2).map(cells);
+      return "<div class=\"table-scroll\"><table class=\"assistant-table\"><thead><tr>" + headers.map(cell => "<th>" + cell + "</th>").join("") + "</tr></thead><tbody>" + bodyRows.map(row => "<tr>" + headers.map((_,i) => "<td>" + (row[i] || "") + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+    }
     if (/^(?:[-*] ).+(?:\n[-*] .+)*$/.test(block)) return "<ul>" + block.split("\n").map(line => "<li>" + line.replace(/^[-*] /,"") + "</li>").join("") + "</ul>";
     if (/^\d+\. .+(?:\n\d+\. .+)*$/.test(block)) return "<ol>" + block.split("\n").map(line => "<li>" + line.replace(/^\d+\. /,"") + "</li>").join("") + "</ol>";
     return "<p>" + block.replace(/\n/g,"<br>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>") + "</p>";
