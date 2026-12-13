@@ -152,15 +152,19 @@ function openImageViewer(src, alt = "Image preview") {
 }
 function scrollChatTo(target) {
   if (!target) return;
-  const chatArea = document.querySelector(".chat-area");
+  const main = document.querySelector(".main");
   const messages = $("messages");
-  requestAnimationFrame(() => {
-    target.scrollIntoView({behavior:"smooth",block:"end",inline:"nearest"});
+  const moveToLatest = () => {
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    if (main) main.scrollTo({top:main.scrollHeight,behavior});
     if (messages) messages.scrollTop = messages.scrollHeight;
-    if (chatArea && chatArea.scrollHeight > chatArea.clientHeight) {
-      chatArea.scrollTo({top:chatArea.scrollHeight,behavior:"smooth"});
-    }
-    window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"});
+    target.scrollIntoView({behavior,block:"end",inline:"nearest"});
+  };
+  requestAnimationFrame(() => {
+    moveToLatest();
+    // Re-run after layout has settled so the Thinking row stays visible
+    // even when a sent image preview or fonts change the message height.
+    requestAnimationFrame(moveToLatest);
   });
 }
 function addMessage(role, content, messageId = null, attachments = []) {
