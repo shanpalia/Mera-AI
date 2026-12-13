@@ -450,9 +450,26 @@ export default {
           }
         }
 
-        const wantsImageEdit = imageAttachments.length > 0 && (
-          /\b(edit|change|replace|remove|erase|make|turn|set|enhance|retouch|redesign|background|white background|remove background|crop|brighten|darken|sharpen|restore|recolor|style|cinematic|portrait|passport)\b|\b(bana\s+do|banao|kar\s+do|kar\s+de|badal\s+do|hata\s+do|nikal\s+do|safed\s+kar|sundar\s+kar|saaf\s+kar)\b|बैकग्राउंड|पृष्ठभूमि|सफेद कर|व्हाइट कर|हटा दो|हटा दें|बदल दो|बदल दें|बदलकर|एन्हांस|सुधार दो|सुधारें|सुंदर बना|रंग बदल|चेहरा साफ|धुंधलापन हट|क्रॉप|काट दो|चमक बढ़ा|रोशनी बढ़ा|सिनेमैटिक|पासपोर्ट फोटो/i.test(message)
-        );
+        const imageEditIntent = /\b(edit|change|replace|remove|erase|make|turn|set|enhance|retouch|redesign|background|white background|remove background|crop|brighten|darken|sharpen|restore|recolor|style|cinematic|movie poster|poster style|anime|cartoon|watercolor|oil painting|vintage|retro|black and white|monochrome|neon|cyberpunk|4k)\b|\b(bana\s+do|banao|kar\s+do|kar\s+de|badal\s+do|hata\s+do|nikal\s+do|safed\s+kar|sundar\s+kar|mein\s+badal|me\s+badal)\b|बैकग्राउंड|पृष्ठभूमि|सफेद कर|व्हाइट कर|हटा दो|हटा दें|बदल दो|बदल दें|बदलकर|एन्हांस|सुधार दो|सुधारें|सुंदर बना|रंग बदल|चेहरा साफ|धुंधलापन हट|क्रॉप|काट दो|चमक बढ़ा|रोशनी बढ़ा|सिनेमैटिक|फिल्मी|पोस्टर|एनीमे|कार्टून|वॉटरकलर|विंटेज|रेट्रो|ब्लैक.?एंड.?व्हाइट|नियॉन|साइबरपंक|4K/i.test(message);
+        // Recover the latest image from this conversation on the server if the browser
+        // could not attach the previous generated image for a follow-up edit.
+        if (imageAttachments.length === 0 && imageEditIntent) {
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS message_images (message_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, conversation_id TEXT NOT NULL, object_key TEXT NOT NULL, mime_type TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+          const previousImageRecord = await env.DB.prepare("SELECT object_key,mime_type FROM message_images WHERE user_id=? AND conversation_id=? ORDER BY created_at DESC LIMIT 1").bind(uid,conversationId).first();
+          if (previousImageRecord && env.IMAGES) {
+            const previousObject = await env.IMAGES.get(previousImageRecord.object_key);
+            if (previousObject) {
+              const previousBytes = new Uint8Array(await previousObject.arrayBuffer());
+              let binary = "";
+              for (let offset=0; offset<previousBytes.length; offset+=0x8000) binary += String.fromCharCode(...previousBytes.subarray(offset,offset+0x8000));
+              imageAttachments.push({name:"previous-chat-image.png",data:"data:"+(previousImageRecord.mime_type || "image/png")+";base64,"+btoa(binary)});
+            }
+          }
+        }
+        const wantsImageEdit = imageAttachments.length > 0 && imageEditIntent;
+        if (imageEditIntent && imageAttachments.length === 0) {
+          return json({error:"इस चैट में पिछली सेव की हुई फोटो नहीं मिली। कृपया फोटो attach करके editing दोबारा भेजें।"},400);
+        }
         if (wantsImageEdit) {
           try {
             const imageData = imageAttachments[0].data;
