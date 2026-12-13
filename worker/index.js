@@ -414,7 +414,9 @@ export default {
         return json({error:"Free background removal ab attachment ke Remove BG button se aapke browser mein chalega. Pehle image chip par Remove BG dabayein, phir PNG bhejein."},400);
       }
 
-        const asksForImageGeneration = imageAttachments.length === 0 && /\b(generate|create|make|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo|wallpaper)\b|\b(image|picture|photo|poster|logo|wallpaper)\s+(generate|create|banao|banaye|bana do)\b|इमेज\s*(बनाओ|बनाएं|बना दो|जनरेट)|तस्वीर\s*(बनाओ|बनाएं|बना दो)|पोस्टर\s*(बनाओ|बनाएं|बना दो)|लोगो\s*(बनाओ|बनाएं|बना दो)/i.test(message);
+        const asksForImageGeneration = imageAttachments.length === 0 && (
+          /\b(generate|create|make|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo|wallpaper|artwork)\b|\b(image|picture|photo|poster|logo|wallpaper|illustration)\s+(generate|create|banao|banaye|bana\s+do|bana\s+de)\b|\b(banao|bana\s+do|bana\s+de)\b.{0,35}\b(image|picture|photo|poster|logo|wallpaper|illustration)\b|\b(ek|a|one)\b.{0,45}\b(photo|picture|image|poster|logo|wallpaper)\b.{0,20}\b(banao|bana\s+do|create|generate)\b|इमेज\s*(बनाओ|बनाएं|बना दो|जनरेट)|तस्वीर\s*(बनाओ|बनाएं|बना दो)|फोटो\s*(बनाओ|बनाएं|बना दो)|पोस्टर\s*(बनाओ|बनाएं|बना दो)|लोगो\s*(बनाओ|बनाएं|बना दो)|वॉलपेपर\s*(बनाओ|बनाएं|बना दो)/i.test(message)
+        );
         if (asksForImageGeneration) {
           try {
             const promptText = message.replace(/^(please\s+)?(generate|create|make|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo|wallpaper)\s*(of|for|showing)?\s*/i, "").trim() || message;
@@ -448,7 +450,9 @@ export default {
           }
         }
 
-        const wantsImageEdit = imageAttachments.length > 0 && /\b(edit|change|replace|remove|erase|make|turn|set|enhance|retouch|redesign|background|white background|remove background)\b|बैकग्राउंड|पृष्ठभूमि|सफेद कर|व्हाइट कर|हटा दो|हटा दें|बदल दो|बदल दें|बदलकर|एन्हांस|सुधार दो|सुधारें|सुंदर बना|रंग बदल|चेहरा साफ|धुंधलापन हट|crop|काट दो/i.test(message);
+        const wantsImageEdit = imageAttachments.length > 0 && (
+          /\b(edit|change|replace|remove|erase|make|turn|set|enhance|retouch|redesign|background|white background|remove background|crop|brighten|darken|sharpen|restore|recolor|style|cinematic|portrait|passport)\b|\b(bana\s+do|banao|kar\s+do|kar\s+de|badal\s+do|hata\s+do|nikal\s+do|safed\s+kar|sundar\s+kar|saaf\s+kar)\b|बैकग्राउंड|पृष्ठभूमि|सफेद कर|व्हाइट कर|हटा दो|हटा दें|बदल दो|बदल दें|बदलकर|एन्हांस|सुधार दो|सुधारें|सुंदर बना|रंग बदल|चेहरा साफ|धुंधलापन हट|क्रॉप|काट दो|चमक बढ़ा|रोशनी बढ़ा|सिनेमैटिक|पासपोर्ट फोटो/i.test(message)
+        );
         if (wantsImageEdit) {
           try {
             const imageData = imageAttachments[0].data;
