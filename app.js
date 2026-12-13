@@ -185,21 +185,32 @@ function addMessage(role, content, messageId = null, attachments = []) {
   const copy = document.createElement("button");
   copy.type = "button";
   copy.className = "copy-message";
-  copy.textContent = "Copy";
-  copy.title = "Copy message";
+  const copyIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V5.8A1.8 1.8 0 0 0 14.2 4H5.8A1.8 1.8 0 0 0 4 5.8v8.4A1.8 1.8 0 0 0 5.8 16H8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  const copiedIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  copy.innerHTML = copyIcon;
+  copy.title = "Copy";
   copy.setAttribute("aria-label", "Copy message");
   copy.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(content);
-      copy.textContent = "Copied!";
-      setTimeout(() => { copy.textContent = "Copy"; }, 1600);
+      copy.innerHTML = copiedIcon;
+      copy.classList.add("is-copied");
+      copy.title = "Copied";
+      copy.setAttribute("aria-label", "Copied");
+      setTimeout(() => {
+        copy.innerHTML = copyIcon;
+        copy.classList.remove("is-copied");
+        copy.title = "Copy";
+        copy.setAttribute("aria-label", "Copy message");
+      }, 1600);
     } catch {
       const range = document.createRange();
       range.selectNodeContents(bubble);
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      copy.textContent = "Select and press Ctrl+C";
+      copy.title = "Press Ctrl+C";
+      copy.setAttribute("aria-label", "Select text and press Ctrl+C");
     }
   });
   actions.append(copy);
