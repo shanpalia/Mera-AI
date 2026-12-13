@@ -46,6 +46,7 @@
       <div class="side-brand"><div class="brand-mark small"><img class="mera-logo" src="./icon.webp?v=2" alt="Mera AI" /></div><div><b>Mera AI</b><small>Your Personal AI</small></div></div>
       <nav class="side-nav" aria-label="Main navigation">
         <button id="newChat" class="nav-action active"><span class="nav-icon">＋</span><span>New chat</span></button>
+        <button id="imageStudioButton" class="nav-action"><span class="nav-icon">▧</span><span>AI Photo Studio</span></button>
         <button id="libraryButton" class="nav-action"><span class="nav-icon">▤</span><span>Library</span></button>
         <button id="pluginsButton" class="nav-action"><span class="nav-icon">▦</span><span>Plugins</span></button>
         <div class="more-wrap">
@@ -163,6 +164,30 @@
         <button id="disconnectGithub" class="memory-delete hidden" type="button">Disconnect</button>
       </div>
       <p class="memory-note">Mera AI केवल read:user permission माँगता है। इससे profile और public जानकारी verify होगी; private repositories का access नहीं मिलेगा। Token Cloudflare पर AES-GCM encryption के साथ सेव होता है।</p>
+    </section>
+  </div>
+  <div id="imageStudioModal" class="memory-modal hidden" role="dialog" aria-modal="true" aria-labelledby="imageStudioTitle">
+    <section class="memory-panel photo-studio-panel">
+      <header class="memory-head"><div><p class="eyebrow">IMAGE TOOLS</p><h2 id="imageStudioTitle">AI Photo Studio</h2><p class="muted">Background, passport crop, resize aur photo adjustments.</p></div><button id="closeImageStudio" class="memory-close" aria-label="Close">×</button></header>
+      <div class="photo-studio-upload"><label for="studioImageInput">Choose photo</label><input id="studioImageInput" type="file" accept="image/*"><span id="studioFileName">No photo selected</span></div>
+      <div class="photo-studio-preview"><img id="studioPreview" alt="Photo preview" class="hidden"><span id="studioEmpty">Choose a photo to start editing</span></div>
+      <div class="photo-studio-grid">
+        <label>Background
+          <select id="studioBackground"><option value="#ffffff">White</option><option value="#eaf2ff">Light blue</option><option value="#d9d9d9">Light grey</option><option value="#000000">Black</option><option value="#f5e6d3">Cream</option><option value="transparent">Transparent</option></select>
+        </label>
+        <button id="studioRemoveBg" type="button" class="primary" disabled>Remove background</button>
+        <label>Crop ratio
+          <select id="studioRatio"><option value="original">Original</option><option value="1:1">Square 1:1</option><option value="4:5">Portrait 4:5</option><option value="3:4">Portrait 3:4</option><option value="35:45">Passport 35:45</option></select>
+        </label>
+        <label>Output size
+          <select id="studioSize"><option value="original">Original size</option><option value="1080">1080 px</option><option value="2048">2048 px</option><option value="passport">Passport 413 × 531</option></select>
+        </label>
+        <label>Brightness <input id="studioBrightness" type="range" min="70" max="140" value="100"></label>
+        <label>Contrast <input id="studioContrast" type="range" min="70" max="140" value="100"></label>
+      </div>
+      <p id="studioStatus" class="memory-status" role="status">Choose a photo to begin.</p>
+      <div class="photo-studio-actions"><button id="studioApply" type="button" class="primary" disabled>Apply edits</button><button id="studioDownload" type="button" class="text-button" disabled>Download photo</button></div>
+      <p class="memory-note">Background removal uses an on-device AI model and may take longer the first time. Object removal and generative background replacement are not included yet.</p>
     </section>
   </div>
   <div id="memoryModal" class="memory-modal hidden" role="dialog" aria-modal="true" aria-labelledby="memoryTitle">
