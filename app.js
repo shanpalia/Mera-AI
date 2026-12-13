@@ -1139,6 +1139,89 @@ $("memoryForm").addEventListener("submit", async event => {
   finally { $("memorySave").disabled = false; }
 });
 
+
+// AI Photo Studio: local canvas tools; background removal runs in the browser.
+let studioBitmap = null;
+let studioCutout = null;
+let studioResultUrl = null;
+const studio = id => document.getElementById(id);
+function studioStatus(message, error=false) {
+  studio("studioStatus").textContent=message;
+  studio("studioStatus").style.color=error?"#b34d43":"#21855f";
+}
+function studioLoadImage(file) {
+  return createImageBitmap(file).then(bitmap=>{
+    if(studioBitmap) studioBitmap.close();
+    studioBitmap=bitmap; studioCutout=null;
+    const preview=studio("studioPreview");
+    preview.src=URL.createObjectURL(file);
+    preview.classList.remove("hidden");
+    studio("studioEmpty").classList.add("hidden");
+    studio("studioFileName").textContent=file.name;
+    studio("studioRemoveBg").disabled=false;
+    studio("studioApply").disabled=false;
+    studioStatus("Photo ready · "+bitmap.width+" × "+bitmap.height);
+  });
+}
+studio("imageStudioButton").addEventListener("click",()=>studio("imageStudioModal").classList.remove("hidden"));
+studio("closeImageStudio").addEventListener("click",()=>studio("imageStudioModal").classList.add("hidden"));
+studio("imageStudioModal").addEventListener("click",e=>{if(e.target===studio("imageStudioModal"))studio("imageStudioModal").classList.add("hidden");});
+studio("studioImageInput").addEventListener("change",async e=>{
+  const file=e.target.files?.[0]; if(!file)return;
+  if(file.size>15*1024*1024){studioStatus("Maximum photo size 15 MB hai.",true);return;}
+  try{await studioLoadImage(file);}catch(err){studioStatus("Photo open nahi hui: "+err.message,true);}
+});
+studio("studioRemoveBg").addEventListener("click",async()=>{
+  if(!studioBitmap)return;
+  const button=studio("studioRemoveBg");button.disabled=true;button.textContent="Loading AI…";
+  try{
+    studioStatus("AI model load ho raha hai…");
+    const {removeBackground}=await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
+    const source=await new Promise(resolve=>{const c=document.createElement("canvas");const scale=Math.min(1,2200/Math.max(studioBitmap.width,studioBitmap.height));c.width=Math.round(studioBitmap.width*scale);c.height=Math.round(studioBitmap.height*scale);c.getContext("2d").drawImage(studioBitmap,0,0,c.width,c.height);c.toBlob(resolve,"image/png");});
+    studioStatus("Background remove ho raha hai…");
+    studioCutout=await removeBackground(source,{model:"isnet_fp16",output:{format:"image/png",quality:1},progress:(key,current,total)=>{if(total>0)studioStatus((/fetch|download/i.test(key)?"AI model download ":"AI processing ")+Math.round(current/total*100)+"%…");}});
+    studioStatus("Background remove ho gaya. Ab color aur crop select karke Apply edits karein.");
+  }catch(err){studioStatus("Background remove nahi hua: "+err.message,true);}
+  finally{button.disabled=false;button.textContent="Remove background";}
+});
+async function studioRender(){
+  if(!studioBitmap)return;
+  let source=studioCutout||studioBitmap;
+  const sourceCanvas=document.createElement("canvas");
+  sourceCanvas.width=source.width;sourceCanvas.height=source.height;
+  sourceCanvas.getContext("2d").drawImage(source,0,0);
+  let ratio=studio("studioRatio").value;
+  if(ratio==="original")ratio=sourceCanvas.width/sourceCanvas.height;
+  else {const [w,h]=ratio.split(":").map(Number);ratio=w/h;}
+  let sw=sourceCanvas.width,sh=sourceCanvas.height,sx=0,sy=0;
+  if(sw/sh>ratio){const nw=sh*ratio;sx=(sw-nw)/2;sw=nw;}else{const nh=sw/ratio;sy=(sh-nh)/2;sh=nh;}
+  let maxSide=Math.max(sw,sh),outW=Math.round(sw),outH=Math.round(sh);
+  const size=studio("studioSize").value;
+  if(size==="1080"){const f=1080/maxSide;outW=Math.round(outW*f);outH=Math.round(outH*f);}
+  if(size==="2048"){const f=2048/maxSide;outW=Math.round(outW*f);outH=Math.round(outH*f);}
+  if(size==="passport"){outW=413;outH=531;}
+  const canvas=document.createElement("canvas");canvas.width=Math.max(1,outW);canvas.height=Math.max(1,outH);
+  const ctx=canvas.getContext("2d");
+  const bg=studio("studioBackground").value;
+  if(bg!=="transparent"){ctx.fillStyle=bg;ctx.fillRect(0,0,canvas.width,canvas.height);}
+  ctx.filter="brightness("+studio("studioBrightness").value+"%) contrast("+studio("studioContrast").value+"%)";
+  ctx.drawImage(sourceCanvas,sx,sy,sw,sh,0,0,canvas.width,canvas.height);ctx.filter="none";
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,bg==="transparent"?"image/png":"image/jpeg",0.94));
+  if(!blob)throw new Error("Image export nahi hui.");
+  if(studioResultUrl)URL.revokeObjectURL(studioResultUrl);
+  studioResultUrl=URL.createObjectURL(blob);
+  studio("studioPreview").src=studioResultUrl;
+  studio("studioDownload").disabled=false;
+  studioStatus("Edits applied · "+canvas.width+" × "+canvas.height);
+}
+studio("studioApply").addEventListener("click",async()=>{try{studio("studioApply").disabled=true;studioStatus("Applying edits…");await studioRender();}catch(e){studioStatus(e.message,true);}finally{studio("studioApply").disabled=!studioBitmap;}});
+studio("studioDownload").addEventListener("click",()=>{
+  if(!studioResultUrl)return;
+  const a=document.createElement("a");a.href=studioResultUrl;a.download="mera-ai-photo-studio."+ (studio("studioBackground").value==="transparent"?"png":"jpg");a.click();
+});
+studio("studioBrightness").addEventListener("input",()=>studioStatus("Brightness "+studio("studioBrightness").value+"% · Apply edits dabayein."));
+studio("studioContrast").addEventListener("input",()=>studioStatus("Contrast "+studio("studioContrast").value+"% · Apply edits dabayein."));
+
 onAuthStateChanged(auth, async user => {
   if (!user) {
     currentConversation = null;
