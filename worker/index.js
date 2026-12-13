@@ -406,7 +406,7 @@ export default {
                 "मूल लेख: " + item.url
               ).join("\\n\\n");
           }
-          safeReply += "\\n\\n" + brandingFooter;
+          // No promotional footer on ordinary search replies.
           const assistantMessageId = id();
           await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",safeReply,new Date().toISOString()).run();
           return json({reply:safeReply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
@@ -424,7 +424,7 @@ export default {
             const intentResult = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
               messages: [
                 {role:"system",content:"Classify the user's latest message intent. Return ONLY JSON: {\"intent\":\"image_generation\"} or {\"intent\":\"image_edit\"} or {\"intent\":\"chat\"}. image_generation means the user wants a NEW image, photo, poster, logo, illustration, wallpaper, or visual artwork created, even if they describe only a scene without saying make/create. image_edit means they clearly want to modify a previously generated or attached image. chat means any ordinary question, conversation, explanation, or request that does not ask for a visual artifact. Do not classify a question merely discussing images as image_generation."},
-                {role:"user",content:"Recent conversation context: " + (recentMessages || []).slice(-4).map(item=>item.role + ": " + item.content).join("\n") + "\nLatest message: " + message}
+                {role:"user",content:"Recent conversation context: " + (previous?.results || []).slice(0,4).reverse().map(item=>item.role + ": " + item.content).join("\n") + "\nLatest message: " + message}
               ],
               max_tokens:80,
               temperature:0
@@ -602,7 +602,7 @@ export default {
         } else if (searchFailed) {
           reply += "\n\nNote: Live web search is temporarily unavailable, so current details could not be verified.";
         }
-        reply += "\n\n" + brandingFooter;
+        // Keep ordinary assistant replies free of promotional footer text.
         const assistantMessageId = id();
         await env.DB.prepare("INSERT INTO messages (id,conversation_id,user_id,role,content,created_at) VALUES (?,?,?,?,?,?)").bind(assistantMessageId,conversationId,uid,"assistant",reply,new Date().toISOString()).run();
         return json({reply,user_message_id:userMessageId,assistant_message_id:assistantMessageId});
