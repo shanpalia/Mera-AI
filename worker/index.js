@@ -496,18 +496,34 @@ export default {
                             : /\b(professional|studio|headshot)\b|प्रोफेशनल|स्टूडियो/i.test(message)
                               ? "Create a polished professional studio-photo finish with flattering soft light, clean detail, and natural skin or fur texture."
                               : "Use a polished, high-quality photographic finish appropriate to the requested edit.";
+            const isPosterRequest = /\b(movie poster|film poster|poster style|poster design|cinematic poster|4k poster)\b|मूवी पोस्टर|फिल्मी पोस्टर|पोस्टर स्टाइल|पोस्टर डिजाइन/i.test(message);
+            const titleMatch = message.match(/(?:title|text|heading|नाम|टाइटल)\s*[:=]?\s*["“']([^"”']{2,45})["”']/i);
+            const posterTitle = titleMatch ? titleMatch[1].trim() : "";
+            const posterInstructions = isPosterRequest
+              ? [
+                  "DESIGN THIS AS A FINISHED PROFESSIONAL CINEMA MOVIE POSTER, not merely a color-graded photograph.",
+                  "Use a vertical theatrical one-sheet poster composition with the original subject large, dominant, dramatic, and instantly recognizable.",
+                  "Create a deliberate poster hierarchy: a strong title zone near the top or lower third, balanced negative space, polished cinematic typography, subtle billing-style micro-details only if legible, and a refined theatrical layout.",
+                  posterTitle
+                    ? "Render the exact title text as written, with identical spelling and capitalization: " + posterTitle + ". Do not paraphrase, misspell, or add other prominent words."
+                    : "Create a short, tasteful movie title that fits the scene; keep it clearly readable and correctly spelled.",
+                  "Integrate title lettering into the composition with metallic or premium cinematic typography, clean edges, strong contrast, and no text over the subject's face.",
+                  "Use layered atmospheric depth, controlled lens glow, rich but natural color grading, detailed highlights, and professional poster finishing."
+                ].join(" ")
+              : "";
             const editPrompt = [
               "Edit the provided input image. Follow the user's requested changes precisely: " + (message || "Improve the image naturally"),
               editStyle,
               "Preserve the original main subject's identity and recognizable features, face, body proportions, pose, and important details. Preserve clothing and accessories unless the user explicitly asks to change them.",
               "Keep the result coherent and photorealistic unless the user explicitly requests an illustration, painting, anime, or 3D style.",
-              "Do not add captions, letters, logos, signatures, borders, extra limbs, duplicate subjects, or unrelated objects unless explicitly requested.",
+              posterInstructions,
+              "Do not add captions, letters, logos, signatures, borders, extra limbs, duplicate subjects, or unrelated objects unless explicitly requested. If the user explicitly requests a poster, its title and typography are allowed and required.",
               "Make lighting, shadows, textures, edges, and fine details clean and consistent. Return only the edited image."
-            ].join(" ");
+            ].filter(Boolean).join(" ");
             editForm.append("prompt", editPrompt);
             editForm.append("input_image_0", new Blob([bytes], {type:match[1]}), "input." + (match[1].includes("jpeg") ? "jpg" : match[1].split("/")[1]));
             editForm.append("width", "1024");
-            editForm.append("height", "1024");
+            editForm.append("height", isPosterRequest ? "1536" : "1024");
             const serialized = new Response(editForm);
             const edited = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
               multipart:{body:serialized.body,contentType:serialized.headers.get("content-type")}
