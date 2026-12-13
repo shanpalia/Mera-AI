@@ -167,7 +167,7 @@ export default {
         if (path === "/github/device/start" && request.method === "POST") {
           const response=await fetch("https://github.com/login/device/code",{
             method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},
-            body:JSON.stringify({client_id:env.GITHUB_OAUTH_CLIENT_ID,scope:"read:user"})
+            body:JSON.stringify({client_id:env.GITHUB_OAUTH_CLIENT_ID,scope:"repo read:user"})
           });
           const data=await response.json();
           if (!response.ok || !data.device_code) return json({error:data.error_description||"GitHub device authorization could not start."},502);
