@@ -585,7 +585,6 @@ $("chatForm").addEventListener("submit", async event => {
     const displayContent = content + (attachmentsForSend.length ? "\n\nAttached: " + attachmentsForSend.map(f=>f.name).join(", ") : "");
     // Show the user's message and full image preview immediately, before any network request.
     const userRow = editingMessageRow || addMessage("user", displayContent, null, attachmentsForSend);
-    if (!currentConversation) await createConversationForMessage(content);
     if (editingMessageRow) {
       const editedBubble = editingMessageRow.querySelector(".bubble");
       editedBubble.textContent = displayContent;
@@ -616,8 +615,13 @@ $("chatForm").addEventListener("submit", async event => {
     waitingBubble.innerHTML = '<span class="thinking-label">Thinking</span><span class="thinking-dots" aria-label="Thinking"><i></i><i></i><i></i></span>';
     waiting.append(waitingAvatar, waitingBubble);
     $("messages").append(waiting);
-    const focusLatestMessage = () => scrollChatTo(waiting);
+    const focusLatestMessage = () => {
+      if (waiting.isConnected) scrollChatTo(waiting);
+    };
     focusLatestMessage();
+    // Create a new conversation only after the Thinking row is visible, so
+    // the initial network request cannot delay the user's feedback.
+    if (!currentConversation) await createConversationForMessage(content);
     // The sent photo may finish loading after the first scroll and shift the chat.
     const sentImages = [...userRow.querySelectorAll(".user-message-image")];
     Promise.all(sentImages.map(img => img.decode().catch(() => {}))).then(focusLatestMessage);
