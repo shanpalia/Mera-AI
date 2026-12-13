@@ -897,6 +897,15 @@ function renderAttachments() {
     }
     const name = document.createElement("span");
     name.textContent = file.name;
+    if (file.type.startsWith("image/")) {
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "attachment-edit";
+      edit.textContent = "Edit";
+      edit.title = "Edit this photo";
+      edit.addEventListener("click", () => openPhotoStudio(file));
+      chip.append(edit);
+    }
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "×";
@@ -1149,21 +1158,24 @@ function studioStatus(message, error=false) {
   studio("studioStatus").textContent=message;
   studio("studioStatus").style.color=error?"#b34d43":"#21855f";
 }
-function studioLoadImage(file) {
-  return createImageBitmap(file).then(bitmap=>{
-    if(studioBitmap) studioBitmap.close();
-    studioBitmap=bitmap; studioCutout=null;
-    const preview=studio("studioPreview");
-    preview.src=URL.createObjectURL(file);
-    preview.classList.remove("hidden");
-    studio("studioEmpty").classList.add("hidden");
-    studio("studioFileName").textContent=file.name;
-    studio("studioRemoveBg").disabled=false;
-    studio("studioApply").disabled=false;
-    studioStatus("Photo ready · "+bitmap.width+" × "+bitmap.height);
-  });
+async function studioLoadImage(file) {
+  const blob = file.data ? await (await fetch(file.data)).blob() : file;
+  const bitmap = await createImageBitmap(blob);
+  if(studioBitmap) studioBitmap.close();
+  studioBitmap=bitmap; studioCutout=null;
+  const preview=studio("studioPreview");
+  preview.src=file.preview || URL.createObjectURL(blob);
+  preview.classList.remove("hidden");
+  studio("studioEmpty").classList.add("hidden");
+  studio("studioFileName").textContent=file.name || "Selected photo";
+  studio("studioRemoveBg").disabled=false;
+  studio("studioApply").disabled=false;
+  studioStatus("Photo ready · "+bitmap.width+" × "+bitmap.height);
 }
-studio("imageStudioButton").addEventListener("click",()=>studio("imageStudioModal").classList.remove("hidden"));
+function openPhotoStudio(file) {
+  studio("imageStudioModal").classList.remove("hidden");
+  studioLoadImage(file).catch(err=>studioStatus("Photo open nahi hui: "+err.message,true));
+}
 studio("closeImageStudio").addEventListener("click",()=>studio("imageStudioModal").classList.add("hidden"));
 studio("imageStudioModal").addEventListener("click",e=>{if(e.target===studio("imageStudioModal"))studio("imageStudioModal").classList.add("hidden");});
 studio("studioImageInput").addEventListener("change",async e=>{
