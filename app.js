@@ -152,18 +152,18 @@ function openImageViewer(src, alt = "Image preview") {
 }
 function scrollChatTo(target) {
   if (!target) return;
-  const main = document.querySelector(".main");
-  const messages = $("messages");
   const moveToLatest = () => {
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-    if (main) main.scrollTo({top:main.scrollHeight,behavior});
-    if (messages) messages.scrollTop = messages.scrollHeight;
-    target.scrollIntoView({behavior,block:"end",inline:"nearest"});
+    // The chat page uses document/body scrolling (not .main as an overflow
+    // container). Scroll the actual page so both Thinking and final results
+    // are brought into view on desktop and mobile.
+    const page = document.scrollingElement || document.documentElement;
+    const top = Math.max(0, page.scrollHeight - window.innerHeight);
+    window.scrollTo({top, behavior:"auto"});
+    target.scrollIntoView({behavior:"auto", block:"end", inline:"nearest"});
+    page.scrollTop = page.scrollHeight;
   };
   requestAnimationFrame(() => {
     moveToLatest();
-    // Re-run after layout has settled so the Thinking row stays visible
-    // even when a sent image preview or fonts change the message height.
     requestAnimationFrame(moveToLatest);
   });
 }
@@ -685,7 +685,7 @@ $("chatForm").addEventListener("submit", async event => {
       // If the user asks to edit the image already shown in this chat, reuse that image automatically.
       // This keeps follow-up photo edits in the same conversation effortless.
       let effectiveAttachments = attachmentsForSend;
-      const refersToPreviousImage = /(?:\b(this|that|same|previous|last)\s+(?:image|photo|picture)\b|\b(edit|change|transform|turn|make|enhance)\s+(?:it|this|that)\b|\bimage\s+above\b|\bphoto\s+above\b|\bisi\s+(?:photo|tasveer|image)\b|\b(?:is|iss)\s+(?:photo|tasveer|image)\s+ko\b|इसी\s*(?:फोटो|तस्वीर|इमेज)|इस\s*(?:फोटो|तस्वीर|इमेज)\s*को|पिछली\s*(?:फोटो|तस्वीर|इमेज))/i.test(requestMessage);
+      const refersToPreviousImage = /(?:\b(this|that|same|previous|last)\s+(?:image|photo|picture)\b|\b(edit|change|transform|turn|make|enhance)\s+(?:it|this|that)\b|\bimage\s+above\b|\bphoto\s+above\b|\bisi\s+(?:photo|tasveer|image)\b|\b(?:is|iss)\s+(?:photo|tasveer|image)\s+(?:ko|ka|ki|ke|mein|par)\b|इसी\s*(?:फोटो|तस्वीर|इमेज)|इस\s*(?:फोटो|तस्वीर|इमेज)\s*(?:को|का|की|के|में|पर)|पिछली\s*(?:फोटो|तस्वीर|इमेज))/i.test(requestMessage);
       const looksLikeImageEdit = /(?:\b(edit|change|transform|turn|make|replace|remove|erase|enhance|retouch|redesign|crop|brighten|darken|sharpen|recolor|cinematic|night|sunset|rain|snow|background|portrait|passport)\b|बदल|बना|कर\s*दो|कर\s*दे|सिनेमैटिक|रात|दिन|बैकग्राउंड|हटा|सुधार)/i.test(requestMessage);
       if (!effectiveAttachments.some(file => file.type?.startsWith("image/")) && refersToPreviousImage && looksLikeImageEdit) {
         const previousImageRow = [...$("messages").querySelectorAll(".msg.assistant")].reverse().find(row =>
