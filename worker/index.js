@@ -417,8 +417,26 @@ export default {
         return json({error:"Free background removal ab attachment ke Remove BG button se aapke browser mein chalega. Pehle image chip par Remove BG dabayein, phir PNG bhejein."},400);
       }
 
-        const asksForImageGeneration = imageAttachments.length === 0 && (
-          /\b(generate|create|make|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo|wallpaper|artwork)\b|\b(image|picture|photo|poster|logo|wallpaper|illustration)\s+(generate|create|banao|banaye|bana\s+do|bana\s+de|bnao|bna\s+do)\b|\b(banao|bana\s+do|bana\s+de|bnao|bna\s+do)\b.{0,70}\b(image|picture|photo|poster|logo|wallpaper|illustration)\b|\b(ek|a|one)\b.{0,80}\b(photo|picture|image|poster|logo|wallpaper)\b.{0,35}\b(banao|bana\s+do|bana\s+de|create|generate|bnao|bna\s+do|banakar|bana\s+kar|bana\s+ke)\b|\b(photo|picture|image|poster|logo|wallpaper)\b.{0,45}\b(banao|bana\s+do|bana\s+de|create|generate|bnao|bna\s+do|banakar|bana\s+kar|bana\s+ke)\b|\b(banao|bana\s+do|bana\s+de|bnao|bna\s+do)\b.{0,45}\b(photo|picture|image|poster|logo|wallpaper)\b|एक.{0,100}(फोटो|तस्वीर|इमेज|चित्र|पोस्टर|लोगो).{0,45}(बनाओ|बनाएं|बना\s*दो|बना\s*दे|तैयार\s*करो)|(?:फोटो|तस्वीर|इमेज|चित्र|पोस्टर|लोगो).{0,45}(बनाओ|बनाएं|बना\s*दो|बना\s*दे|तैयार\s*करो)|(?:बनाओ|बनाएं|बना\s*दो|बना\s*दे|तैयार\s*करो).{0,45}(?:फोटो|तस्वीर|इमेज|चित्र|पोस्टर|लोगो)|\b(?:cinematic\s+)?(?:4k\s+)?(?:movie\s+)?(?:image|photo|picture|poster|wallpaper|illustration)\s+(?:of|showing|with)\b|\b(?:cinematic|realistic|ultra.?realistic|4k)\s+(?:movie\s+)?poster\s+(?:of|with)\b|\bposter\s+of\b/i.test(message)
+        // Understand natural-language image requests semantically, not only by fixed keywords.
+        let semanticImageIntent = false;
+        if (imageAttachments.length === 0 && message.trim()) {
+          try {
+            const intentResult = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+              messages: [
+                {role:"system",content:"Classify the user's latest message intent. Return ONLY JSON: {\"intent\":\"image_generation\"} or {\"intent\":\"image_edit\"} or {\"intent\":\"chat\"}. image_generation means the user wants a NEW image, photo, poster, logo, illustration, wallpaper, or visual artwork created, even if they describe only a scene without saying make/create. image_edit means they clearly want to modify a previously generated or attached image. chat means any ordinary question, conversation, explanation, or request that does not ask for a visual artifact. Do not classify a question merely discussing images as image_generation."},
+                {role:"user",content:"Recent conversation context: " + (recentMessages || []).slice(-4).map(item=>item.role + ": " + item.content).join("\n") + "\nLatest message: " + message}
+              ],
+              max_tokens:80,
+              temperature:0
+            });
+            const classifierText = intentResult?.response || intentResult?.result?.response || "";
+            semanticImageIntent = /"intent"\s*:\s*"image_generation"/i.test(classifierText);
+          } catch (intentError) {
+            console.warn("Semantic image intent classification unavailable",intentError);
+          }
+        }
+        const asksForImageGeneration = imageAttachments.length === 0 && (semanticImageIntent || (
+          /\b(generate|create|make|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo|wallpaper|artwork)\b|\b(image|picture|photo|poster|logo|wallpaper|illustration)\s+(generate|create|banao|banaye|bana\s+do|bana\s+de|bnao|bna\s+do)\b|\b(banao|bana\s+do|bana\s+de|bnao|bna\s+do)\b.{0,70}\b(image|picture|photo|poster|logo|wallpaper|illustration)\b|\b(ek|a|one)\b.{0,80}\b(photo|picture|image|poster|logo|wallpaper)\b.{0,35}\b(banao|bana\s+do|bana\s+de|create|generate|bnao|bna\s+do|banakar|bana\s+kar|bana\s+ke)\b|\b(photo|picture|image|poster|logo|wallpaper)\b.{0,45}\b(banao|bana\s+do|bana\s+de|create|generate|bnao|bna\s+do|banakar|bana\s+kar|bana\s+ke)\b|\b(banao|bana\s+do|bana\s+de|bnao|bna\s+do)\b.{0,45}\b(photo|picture|image|poster|logo|wallpaper)\b|एक.{0,100}(फोटो|तस्वीर|इमेज|चित्र|पोस्टर|लोगो).{0,45}(बनाओ|बनाएं|बना\s*दो|बना\s*दे|तैयार\s*करो)|(?:फोटो|तस्वीर|इमेज|चित्र|पोस्टर|लोगो).{0,45}(बनाओ|बनाएं|बना\s*दो|बना\s*दे|तैयार\s*करो)|(?:बनाओ|बनाएं|बना\s*दो|बना\s*दे|तैयार\s*करो).{0,45}(?:फोटो|तस्वीर|इमेज|चित्र|पोस्टर|लोगो)|\b(?:cinematic\s+)?(?:4k\s+)?(?:movie\s+)?(?:image|photo|picture|poster|wallpaper|illustration)\s+(?:of|showing|with)\b|\b(?:cinematic|realistic|ultra.?realistic|4k)\s+(?:movie\s+)?poster\s+(?:of|with)\b|\bposter\s+of\b/i.test(message))
         );
         if (asksForImageGeneration) {
           try {
