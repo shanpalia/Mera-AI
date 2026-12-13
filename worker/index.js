@@ -503,11 +503,12 @@ export default {
               ? [
                   "DESIGN THIS AS A FINISHED PROFESSIONAL CINEMA MOVIE POSTER, not merely a color-graded photograph.",
                   "Use a vertical theatrical one-sheet poster composition with the original subject large, dominant, dramatic, and instantly recognizable.",
-                  "Create a deliberate poster hierarchy: a strong title zone near the top or lower third, balanced negative space, polished cinematic typography, subtle billing-style micro-details only if legible, and a refined theatrical layout.",
+                  "Create a clean, professional poster hierarchy with one dominant title zone near the top or lower third, balanced negative space, and large, high-contrast typography. Keep the design uncluttered.",
                   posterTitle
                     ? "Render the exact title text as written, with identical spelling and capitalization: " + posterTitle + ". Do not paraphrase, misspell, or add other prominent words."
-                    : "Create a short, tasteful movie title that fits the scene; keep it clearly readable and correctly spelled.",
-                  "Integrate title lettering into the composition with metallic or premium cinematic typography, clean edges, strong contrast, and no text over the subject's face.",
+                    : "Create a short, tasteful movie title that fits the scene; keep it clearly readable and correctly spelled. Use only a few large words.",
+                  "Integrate the exact title lettering with large, premium cinematic typography, clean edges, strong contrast, and no text over the subject's face. Ensure every title word is fully visible, correctly spelled, and not cropped.",
+                  "Do not generate tiny billing credits, fake production names, random letters, pseudo-text, watermarks, or extra slogans. Leave the small-print area empty rather than filling it with unreadable text.",
                   "Use layered atmospheric depth, controlled lens glow, rich but natural color grading, detailed highlights, and professional poster finishing."
                 ].join(" ")
               : "";
