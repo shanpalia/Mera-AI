@@ -152,15 +152,17 @@ function openImageViewer(src, alt = "Image preview") {
 }
 function scrollChatTo(target) {
   if (!target) return;
+  const main = document.querySelector(".main");
   const moveToLatest = () => {
-    // The chat page uses document/body scrolling (not .main as an overflow
-    // container). Scroll the actual page so both Thinking and final results
-    // are brought into view on desktop and mobile.
-    const page = document.scrollingElement || document.documentElement;
-    const top = Math.max(0, page.scrollHeight - window.innerHeight);
-    window.scrollTo({top, behavior:"auto"});
-    target.scrollIntoView({behavior:"auto", block:"end", inline:"nearest"});
-    page.scrollTop = page.scrollHeight;
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    if (main) {
+      const targetTop = target.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+      const visibleBottom = main.clientHeight - (document.querySelector(".composer-wrap")?.offsetHeight || 0);
+      const desired = Math.max(0, targetTop - Math.max(12, visibleBottom - target.offsetHeight - 12));
+      main.scrollTo({top:desired,behavior});
+    } else {
+      target.scrollIntoView({behavior,block:"end",inline:"nearest"});
+    }
   };
   requestAnimationFrame(() => {
     moveToLatest();
