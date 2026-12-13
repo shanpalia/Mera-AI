@@ -154,7 +154,8 @@ function addMessage(role, content, messageId = null, attachments = []) {
   messageBody.className = "message-body";
   const bubble = document.createElement("div");
   bubble.className = "bubble";
-  bubble.innerHTML = role === "assistant" ? formatAssistantMessage(content) : escapeMessageHTML(content).replace(/\\n/g,"<br>");
+  if (role === "assistant") bubble.innerHTML = formatAssistantMessage(String(content ?? ""));
+  else bubble.textContent = String(content ?? ""); // Render user text as text, never as HTML; preserve pasted prompts verbatim.
   if (role === "user" && attachments.length) {
     attachments.filter(file => file.type && file.type.startsWith("image/") && file.preview).forEach(file => {
       const image = document.createElement("img");
