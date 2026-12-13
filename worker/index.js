@@ -460,7 +460,34 @@ export default {
             if (!match) return json({error:"Image editing supports PNG, JPG, or WEBP images."},400);
             const bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0));
             const editForm = new FormData();
-            editForm.append("prompt", "Edit the provided image according to this instruction: " + (message || "Improve the image naturally") + ". Preserve the original subject identity, pose, clothing, and important details unless the user explicitly asks to change them. Produce a clean, high-quality realistic result.");
+            const editStyle = /\b(anime|manga|cartoon)\b|एनीमे|कार्टून/i.test(message)
+              ? "Apply a polished anime illustration style with clean linework, expressive but faithful features, and refined cel shading."
+              : /\b(watercolor|water colour)\b|वॉटरकलर|जलरंग/i.test(message)
+                ? "Use a delicate watercolor painting treatment with natural pigment texture and soft edges."
+                : /\b(oil painting|oil paint)\b|ऑयल पेंटिंग/i.test(message)
+                  ? "Render as a detailed traditional oil painting with layered brushwork and rich painterly texture."
+                  : /\b(3d|three dimensional|3d render)\b|3डी/i.test(message)
+                    ? "Use a premium, realistic 3D-rendered finish with physically believable materials and lighting."
+                    : /\b(vintage|retro|film look)\b|विंटेज|रेट्रो/i.test(message)
+                      ? "Apply a tasteful vintage film look with subtle grain, gentle highlight roll-off, and period-appropriate color."
+                      : /\b(black and white|black-and-white|monochrome)\b|ब्लैक.?एंड.?व्हाइट|काला.?सफेद/i.test(message)
+                        ? "Convert to expressive black-and-white monochrome with rich tonal separation and detailed highlights."
+                        : /\b(neon|cyberpunk)\b|नियॉन|साइबरपंक/i.test(message)
+                          ? "Use a cinematic neon/cyberpunk treatment with controlled glowing accents and deep atmospheric contrast."
+                          : /\b(cinematic|movie|film)\b|सिनेमैटिक|फिल्मी/i.test(message)
+                            ? "Apply cinematic composition and professional film color grading, realistic atmospheric depth, controlled highlights, and natural shadows."
+                            : /\b(professional|studio|headshot)\b|प्रोफेशनल|स्टूडियो/i.test(message)
+                              ? "Create a polished professional studio-photo finish with flattering soft light, clean detail, and natural skin or fur texture."
+                              : "Use a polished, high-quality photographic finish appropriate to the requested edit.";
+            const editPrompt = [
+              "Edit the provided input image. Follow the user's requested changes precisely: " + (message || "Improve the image naturally"),
+              editStyle,
+              "Preserve the original main subject's identity and recognizable features, face, body proportions, pose, and important details. Preserve clothing and accessories unless the user explicitly asks to change them.",
+              "Keep the result coherent and photorealistic unless the user explicitly requests an illustration, painting, anime, or 3D style.",
+              "Do not add captions, letters, logos, signatures, borders, extra limbs, duplicate subjects, or unrelated objects unless explicitly requested.",
+              "Make lighting, shadows, textures, edges, and fine details clean and consistent. Return only the edited image."
+            ].join(" ");
+            editForm.append("prompt", editPrompt);
             editForm.append("input_image_0", new Blob([bytes], {type:match[1]}), "input." + (match[1].includes("jpeg") ? "jpg" : match[1].split("/")[1]));
             editForm.append("width", "1024");
             editForm.append("height", "1024");
