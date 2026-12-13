@@ -141,6 +141,19 @@ function openImageViewer(src, alt = "Image preview") {
   fullImage.alt = alt;
   viewer.classList.add("open");
 }
+function scrollChatTo(target) {
+  if (!target) return;
+  const chatArea = document.querySelector(".chat-area");
+  const messages = $("messages");
+  requestAnimationFrame(() => {
+    target.scrollIntoView({behavior:"smooth",block:"end",inline:"nearest"});
+    if (messages) messages.scrollTop = messages.scrollHeight;
+    if (chatArea && chatArea.scrollHeight > chatArea.clientHeight) {
+      chatArea.scrollTo({top:chatArea.scrollHeight,behavior:"smooth"});
+    }
+    window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"});
+  });
+}
 function addMessage(role, content, messageId = null, attachments = []) {
   $("welcome").classList.add("hidden");
   const row = document.createElement("div");
@@ -577,10 +590,7 @@ $("chatForm").addEventListener("submit", async event => {
     waitingBubble.innerHTML = '<span class="thinking-label">Thinking</span><span class="thinking-dots" aria-label="Thinking"><i></i><i></i><i></i></span>';
     waiting.append(waitingAvatar, waitingBubble);
     $("messages").append(waiting);
-    const focusLatestMessage = () => {
-      waiting.scrollIntoView({behavior:"smooth",block:"end"});
-      $("messages").scrollTop = $("messages").scrollHeight;
-    };
+    const focusLatestMessage = () => scrollChatTo(waiting);
     focusLatestMessage();
     // The sent photo may finish loading after the first scroll and shift the chat.
     const sentImages = [...userRow.querySelectorAll(".user-message-image")];
@@ -638,7 +648,7 @@ $("chatForm").addEventListener("submit", async event => {
           if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showFullImage(); }
         });
         assistantRow.querySelector(".bubble").append(resultImage);
-        const focusBackgroundResult = () => resultImage.scrollIntoView({behavior:"smooth",block:"center"});
+        const focusBackgroundResult = () => scrollChatTo(resultImage);
         resultImage.decode().then(focusBackgroundResult).catch(focusBackgroundResult);
         focusBackgroundResult();
         editingMessageId = null;
@@ -726,7 +736,7 @@ $("chatForm").addEventListener("submit", async event => {
         });
       }
       const finalImages = [...assistantRow.querySelectorAll(".assistant-result-image")];
-      const focusFinalResult = () => (finalImages[finalImages.length - 1] || assistantRow).scrollIntoView({behavior:"smooth",block:"center"});
+      const focusFinalResult = () => scrollChatTo(finalImages[finalImages.length - 1] || assistantRow);
       Promise.all(finalImages.map(img => img.decode().catch(() => {}))).then(focusFinalResult);
       focusFinalResult();
       await loadConversations();
