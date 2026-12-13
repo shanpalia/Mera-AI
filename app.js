@@ -771,7 +771,7 @@ async function processBackgroundAttachment(file, onStatus = () => {}) {
     const width = sourceBitmap.width;
     const height = sourceBitmap.height;
     if (!width || !height) throw new Error("Photo dimensions read nahi ho paye.");
-    const scale = Math.min(1, 3000 / Math.max(width, height));
+    const scale = Math.min(1, 2400 / Math.max(width, height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
@@ -783,8 +783,16 @@ async function processBackgroundAttachment(file, onStatus = () => {}) {
     if (!sourceBlob) throw new Error("Photo prepare nahi ho payi.");
     onStatus("Removing background…");
     const transparentBlob = await removeBackground(sourceBlob,{
-      model:"isnet",
-      output:{format:"image/png",quality:1}
+      // FP16 is the balanced model: much lighter than full FP32 with
+      // visually comparable results for normal photos.
+      model:"isnet_fp16",
+      output:{format:"image/png",quality:1},
+      progress:(key,current,total)=>{
+        if (total > 0) {
+          const percent = Math.round(current / total * 100);
+          onStatus(/fetch|download/i.test(key) ? "Downloading AI model " + percent + "%…" : "AI processing " + percent + "%…");
+        }
+      }
     });
     onStatus("Adding clean white background…");
     const cutoutBitmap = await createImageBitmap(transparentBlob);
@@ -797,18 +805,8 @@ async function processBackgroundAttachment(file, onStatus = () => {}) {
       whiteContext.fillStyle="#ffffff";
       whiteContext.fillRect(0,0,whiteCanvas.width,whiteCanvas.height);
       whiteContext.drawImage(cutoutBitmap,0,0);
-      if (whiteCanvas.width * whiteCanvas.height <= 5000000) {
-        const frame=whiteContext.getImageData(0,0,whiteCanvas.width,whiteCanvas.height);
-        const src=frame.data, out=new Uint8ClampedArray(src), w=whiteCanvas.width, h=whiteCanvas.height;
-        for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
-          const p=(y*w+x)*4;
-          for(let ch=0;ch<3;ch++){
-            const blur=(src[p-4+ch]+src[p+4+ch]+src[p-w*4+ch]+src[p+w*4+ch])*0.25;
-            out[p+ch]=Math.max(0,Math.min(255,src[p+ch]+(src[p+ch]-blur)*0.18));
-          }
-        }
-        frame.data.set(out); whiteContext.putImageData(frame,0,0);
-      }
+      // Avoid a full-resolution per-pixel sharpening pass here.
+      // It was adding CPU time and could create halos around hair and edges.
       const resultBlob=await new Promise(resolve=>whiteCanvas.toBlob(resolve,"image/png"));
       if(!resultBlob) throw new Error("White background PNG nahi ban payi.");
       const dataUrl=await new Promise((resolve,reject)=>{
@@ -833,6 +831,7 @@ async function removeImageBackground(index, button) {
     const { removeBackground } = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm");
     const sourceBlob = await (await fetch(file.data)).blob();
     const resultBlob = await removeBackground(sourceBlob, {
+      model: "isnet_fp16",
       output: { format: "image/png", quality: 1 },
       progress: (key, current, total) => {
         if (total > 0) button.textContent = "Removing " + Math.round(current / total * 100) + "%";
