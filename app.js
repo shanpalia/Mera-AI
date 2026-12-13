@@ -1186,7 +1186,8 @@ studio("studioRemoveBg").addEventListener("click",async()=>{
 });
 async function studioRender(){
   if(!studioBitmap)return;
-  let source=studioCutout||studioBitmap;
+  const source=studioCutout ? await createImageBitmap(studioCutout) : studioBitmap;
+  try {
   const sourceCanvas=document.createElement("canvas");
   sourceCanvas.width=source.width;sourceCanvas.height=source.height;
   sourceCanvas.getContext("2d").drawImage(source,0,0);
@@ -1213,6 +1214,7 @@ async function studioRender(){
   studio("studioPreview").src=studioResultUrl;
   studio("studioDownload").disabled=false;
   studioStatus("Edits applied · "+canvas.width+" × "+canvas.height);
+  } finally { if(studioCutout && source!==studioBitmap) source.close(); }
 }
 studio("studioApply").addEventListener("click",async()=>{try{studio("studioApply").disabled=true;studioStatus("Applying edits…");await studioRender();}catch(e){studioStatus(e.message,true);}finally{studio("studioApply").disabled=!studioBitmap;}});
 studio("studioDownload").addEventListener("click",()=>{
