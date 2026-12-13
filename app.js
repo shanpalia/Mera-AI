@@ -237,6 +237,7 @@ async function attachStoredImage(row, imageId, role = "assistant") {
   const image = document.createElement("img");
   image.className = role === "user" ? "user-message-image" : "assistant-result-image";
   image.src = URL.createObjectURL(blob);
+  row.dataset.imageId = imageId;
   image.alt = role === "user" ? "Uploaded image" : "Saved image";
   image.loading = "eager";
   image.decoding = "async";
@@ -647,9 +648,35 @@ $("chatForm").addEventListener("submit", async event => {
         await loadConversations();
         return;
       }
+      // If the user asks to edit the image already shown in this chat, reuse that image automatically.
+      // This keeps follow-up photo edits in the same conversation effortless.
+      let effectiveAttachments = attachmentsForSend;
+      const refersToPreviousImage = /(?:\b(this|that|same|previous|last)\s+(?:image|photo|picture)\b|\b(edit|change|transform|turn|make|enhance)\s+(?:it|this|that)\b|\bimage\s+above\b|\bphoto\s+above\b|\bisi\s+(?:photo|tasveer|image)\b|\b(?:is|iss)\s+(?:photo|tasveer|image)\s+ko\b|इसी\s*(?:फोटो|तस्वीर|इमेज)|इस\s*(?:फोटो|तस्वीर|इमेज)\s*को|पिछली\s*(?:फोटो|तस्वीर|इमेज))/i.test(requestMessage);
+      const looksLikeImageEdit = /(?:\b(edit|change|transform|turn|make|replace|remove|erase|enhance|retouch|redesign|crop|brighten|darken|sharpen|recolor|cinematic|night|sunset|rain|snow|background|portrait|passport)\b|बदल|बना|कर\s*दो|कर\s*दे|सिनेमैटिक|रात|दिन|बैकग्राउंड|हटा|सुधार)/i.test(requestMessage);
+      if (!effectiveAttachments.some(file => file.type?.startsWith("image/")) && refersToPreviousImage && looksLikeImageEdit) {
+        const previousImageRow = [...$("messages").querySelectorAll(".msg.assistant")].reverse().find(row =>
+          row.dataset.imageId || row.querySelector(".assistant-result-image")
+        );
+        if (previousImageRow) {
+          const previousImage = previousImageRow.querySelector(".assistant-result-image");
+          if (previousImage) {
+            const response = await fetch(previousImage.src);
+            if (response.ok) {
+              const blob = await response.blob();
+              const data = await new Promise((resolve,reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+              });
+              effectiveAttachments = [{name:"previous-chat-image.png",type:blob.type || "image/png",data,preview:data}];
+            }
+          }
+        }
+      }
       const result = await api("/chat", {
         method: "POST",
-        body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + requestMessage : requestMessage, attachments: attachmentsForSend.map(file => file.type.startsWith("image/") ? {name:file.name,type:file.type,data:file.data} : {name:file.name,type:file.type,text:file.text}), edit_message_id: editingMessageId })
+        body: JSON.stringify({ conversation_id: currentConversation, message: webSearchEnabled() ? "web search " + requestMessage : requestMessage, attachments: effectiveAttachments.map(file => file.type.startsWith("image/") ? {name:file.name,type:file.type,data:file.data} : {name:file.name,type:file.type,text:file.text}), edit_message_id: editingMessageId })
       });
       waiting.remove();
       if (userRow && result.user_message_id) userRow.dataset.messageId = result.user_message_id;
@@ -677,6 +704,7 @@ $("chatForm").addEventListener("submit", async event => {
         });
       }
       if (result.image_data) {
+        if (result.image_id) assistantRow.dataset.imageId = result.image_id;
         const resultImage = document.createElement("img");
         resultImage.className = "assistant-result-image";
         resultImage.src = "data:" + (result.image_mime || "image/png") + ";base64," + result.image_data;
