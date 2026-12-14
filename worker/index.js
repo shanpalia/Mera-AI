@@ -455,7 +455,7 @@ export default {
                 const treeData=await treeResponse.json();
                 if (treeResponse.ok) {
                   const paths=(treeData.tree||[]).filter(x=>x.type==="blob").map(x=>x.path);
-                  const priority=paths.filter(p=>/^(README\\.md|package\\.json|index\\.html|app\\.js|src\\/|worker\\/|server\\.|main\\.|requirements\\.txt|pyproject\\.toml)/i.test(p)).slice(0,12);
+                  const priority=paths.filter(p=>["README.md","package.json","index.html","app.js","requirements.txt","pyproject.toml"].includes(p)||p.startsWith("src/")||p.startsWith("worker/")||p.startsWith("server.")||p.startsWith("main.")).slice(0,12);
                   ghContext += "\\nSELECTED REPOSITORY: "+selected.full_name+"\\nFILE TREE (partial):\\n"+paths.slice(0,180).join("\\n");
                   for (const filePath of priority) {
                     try {
