@@ -418,6 +418,14 @@ async function refreshGitHubStatus() {
       }
     }
     $("githubStatus").textContent = valid ? "Connected as @" + login : "Not connected";
+    const githubCard = document.querySelector('.directory-card[data-app="GitHub"], .directory-card[data-name="github"]');
+    const githubCardButton = githubCard?.querySelector(".plugin-connect");
+    if (githubCardButton) {
+      githubCardButton.textContent = valid ? "Connected" : "Connect";
+      githubCardButton.classList.toggle("plugin-connected", valid);
+      githubCardButton.title = valid ? "Manage GitHub connection" : "Connect GitHub";
+      githubCard?.classList.toggle("is-connected", valid);
+    }
     $("startGithubConnect").classList.toggle("hidden", valid);
     $("testGithubConnect").classList.toggle("hidden", !valid);
     $("disconnectGithub").classList.toggle("hidden", !data.connected);
