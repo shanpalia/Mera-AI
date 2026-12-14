@@ -401,11 +401,27 @@ document.querySelectorAll(".plugin-category").forEach(button => button.addEventL
 async function refreshGitHubStatus() {
   try {
     const data = await api("/github/status");
-    $("githubStatus").textContent = data.connected ? "Connected as @" + data.login : "Not connected";
-    $("startGithubConnect").classList.toggle("hidden", !!data.connected);
-    $("testGithubConnect").classList.toggle("hidden", !data.connected);
+    let valid = false;
+    let login = data.login || "";
+    let statusMessage = "GitHub account is not connected.";
+    if (data.connected) {
+      try {
+        const test = await api("/github/test");
+        login = test.login || login;
+        const scopes = String(data.scopes || "").split(/[ ,]+/).filter(Boolean);
+        valid = scopes.includes("repo") && scopes.includes("read:user");
+        statusMessage = valid
+          ? "Connected to GitHub as @" + login
+          : "GitHub account mila, lekin repo permission missing hai. Disconnect karke dobara Connect karein aur repo permission approve karein.";
+      } catch {
+        statusMessage = "Purana GitHub connection valid nahi hai. Connect button se dobara authorization karein.";
+      }
+    }
+    $("githubStatus").textContent = valid ? "Connected as @" + login : "Not connected";
+    $("startGithubConnect").classList.toggle("hidden", valid);
+    $("testGithubConnect").classList.toggle("hidden", !valid);
     $("disconnectGithub").classList.toggle("hidden", !data.connected);
-    $("githubConnectStatus").textContent = data.connected ? "Connected to GitHub as @" + data.login : "GitHub account is not connected.";
+    $("githubConnectStatus").textContent = statusMessage;
   } catch (error) {
     $("githubStatus").textContent = "Setup required";
     $("githubConnectStatus").textContent = error.message;
