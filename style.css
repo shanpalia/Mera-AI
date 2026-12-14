@@ -723,3 +723,9 @@ html,body{height:100%;background:#fff;color:#252525}
 .photo-studio-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .photo-studio-actions button{padding:11px 16px;border-radius:10px}
 @media(max-width:600px){.photo-studio-grid{grid-template-columns:1fr}.photo-studio-panel{padding:18px}}
+
+
+/* Connected integration state in the plugin directory. */
+.directory-card.is-connected{border-color:#b9e5d1;background:#fbfffd}
+.directory-card .plugin-connect.plugin-connected{background:#e6f6ed;color:#167447;border:1px solid #b9e5d1}
+.directory-card .plugin-connect.plugin-connected:hover{background:#d9f0e4}
