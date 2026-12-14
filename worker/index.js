@@ -193,6 +193,64 @@ export default {
           await env.DB.prepare("INSERT INTO github_connections (user_id,encrypted_token,github_login,scopes,connected_at) VALUES (?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET encrypted_token=excluded.encrypted_token,github_login=excluded.github_login,scopes=excluded.scopes,connected_at=excluded.connected_at").bind(uid,encrypted,String(profile.login||""),String(data.scope||""),new Date().toISOString()).run();
           return json({status:"connected",login:profile.login,avatar_url:profile.avatar_url});
         }
+        const getGitHubConnection = async () => {
+          if (!env.GITHUB_TOKEN_ENCRYPTION_KEY) throw new Error("GitHub token encryption key is missing.");
+          const row=await env.DB.prepare("SELECT encrypted_token,github_login,scopes FROM github_connections WHERE user_id=?").bind(uid).first();
+          if (!row) return null;
+          const token=await decryptGitHubToken(row.encrypted_token,env.GITHUB_TOKEN_ENCRYPTION_KEY);
+          return {row,headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"Mera-AI"}};
+        };
+        if (path === "/github/repos" && request.method === "GET") {
+          const connection=await getGitHubConnection();
+          if (!connection) return json({error:"GitHub is not connected. Please connect or reconnect GitHub."},404);
+          const page=Math.max(1,Math.min(10,Number(url.searchParams.get("page")||1)));
+          const response=await fetch("https://api.github.com/user/repos?visibility=all&affiliation=owner,collaborator,organization&sort=updated&per_page=100&page="+page,{headers:connection.headers});
+          const data=await response.json();
+          if (!response.ok) return json({error:data.message||"Could not list repositories."},response.status);
+          return json({repositories:data.map(r=>({full_name:r.full_name,name:r.name,private:r.private,description:r.description,default_branch:r.default_branch,html_url:r.html_url,updated_at:r.updated_at,permissions:r.permissions||null})),page,has_more:data.length===100});
+        }
+        if (path === "/github/tree" && request.method === "GET") {
+          const connection=await getGitHubConnection();
+          if (!connection) return json({error:"GitHub is not connected."},404);
+          const fullName=String(url.searchParams.get("repo")||"");
+          if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName)) return json({error:"repo must be owner/name."},400);
+          const rr=await fetch("https://api.github.com/repos/"+fullName,{headers:connection.headers});
+          const rd=await rr.json();
+          if (!rr.ok) return json({error:rd.message||"Repository not found."},rr.status);
+          const branch=String(url.searchParams.get("branch")||rd.default_branch||"");
+          const tr=await fetch("https://api.github.com/repos/"+fullName+"/git/trees/"+encodeURIComponent(branch)+"?recursive=1",{headers:connection.headers});
+          const td=await tr.json();
+          if (!tr.ok) return json({error:td.message||"Could not read repository tree."},tr.status);
+          return json({repository:{full_name:rd.full_name,private:rd.private,default_branch:rd.default_branch,html_url:rd.html_url},branch,truncated:!!td.truncated,files:(td.tree||[]).filter(x=>x.type==="blob").slice(0,1500).map(x=>({path:x.path,size:x.size,sha:x.sha}))});
+        }
+        if (path === "/github/file" && request.method === "GET") {
+          const connection=await getGitHubConnection();
+          if (!connection) return json({error:"GitHub is not connected."},404);
+          const fullName=String(url.searchParams.get("repo")||""), filePath=String(url.searchParams.get("path")||"");
+          if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName)||!filePath||filePath.length>500||filePath.split("/").includes("..")) return json({error:"Valid repo and path are required."},400);
+          const ref=url.searchParams.get("ref");
+          const target="https://api.github.com/repos/"+fullName+"/contents/"+filePath.split("/").map(encodeURIComponent).join("/")+(ref?"?ref="+encodeURIComponent(ref):"");
+          const response=await fetch(target,{headers:connection.headers}), data=await response.json();
+          if (!response.ok) return json({error:data.message||"Could not read file."},response.status);
+          if (Array.isArray(data)||data.type!=="file") return json({error:"Path is not a file."},400);
+          if (data.size>180000||!data.content) return json({error:"File exceeds the 180 KB text limit."},413);
+          const raw=atob(String(data.content).replace(/\s/g,""));
+          const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+          return json({repo:fullName,path:data.path,sha:data.sha,size:data.size,content:new TextDecoder().decode(bytes),html_url:data.html_url});
+        }
+        if (path === "/github/file/update" && request.method === "POST") {
+          const connection=await getGitHubConnection();
+          if (!connection) return json({error:"GitHub is not connected."},404);
+          const body=await request.json(), fullName=String(body.repo||""), filePath=String(body.path||""), content=String(body.content??""), sha=String(body.sha||"");
+          if (body.confirm!==true) return json({error:"Explicit confirmation required before committing."},403);
+          if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName)||!filePath||filePath.length>500||filePath.split("/").includes("..")||content.length>180000||!sha) return json({error:"Valid repo, path, content under 180 KB and current SHA are required."},400);
+          const target="https://api.github.com/repos/"+fullName+"/contents/"+filePath.split("/").map(encodeURIComponent).join("/");
+          const bytes=new TextEncoder().encode(content); let binary=""; for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+          const response=await fetch(target,{method:"PUT",headers:{...connection.headers,"Content-Type":"application/json"},body:JSON.stringify({message:String(body.message||("Update "+filePath)).slice(0,200),content:btoa(binary),sha})});
+          const data=await response.json();
+          if (!response.ok) return json({error:data.message||"Commit failed."},response.status);
+          return json({committed:true,repo:fullName,path:filePath,commit_sha:data.commit?.sha,html_url:data.content?.html_url});
+        }
         if (path === "/github/status" && request.method === "GET") {
           const row=await env.DB.prepare("SELECT github_login,scopes,connected_at FROM github_connections WHERE user_id=?").bind(uid).first();
           return json({connected:!!row,login:row?.github_login||null,scopes:row?.scopes||"",connected_at:row?.connected_at||null});
