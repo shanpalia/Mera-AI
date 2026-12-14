@@ -431,6 +431,52 @@ export default {
           {role:"user",content:message || (imageAttachments.length ? "Please inspect the attached image and describe it." : "")}
         ];
 
+        // Bring connected GitHub repository context into ordinary chat when the user asks about their code.
+        const asksGitHubWork = /\b(github|git hub|repository|repositories|repo|repos|codebase|source code|project code|commit|push|pull request|bug in my project)\b|मेरी\s*(रेपो|रिपॉजिटरी|प्रोजेक्ट)|रेपो\s*(देखो|खोलो|चेक|जांच)|कोड\s*(देखो|चेक|ठीक|सुधार)|गिटहब/i.test(message);
+        if (asksGitHubWork) {
+          try {
+            const connectionRow=await env.DB.prepare("SELECT encrypted_token,github_login,scopes FROM github_connections WHERE user_id=?").bind(uid).first();
+            if (!connectionRow) {
+              messages[0].content += "\\n\\nGitHub integration: user has not connected GitHub. Ask them to connect it in Plugins before claiming you can inspect repositories."; 
+            } else {
+              const ghToken=await decryptGitHubToken(connectionRow.encrypted_token,env.GITHUB_TOKEN_ENCRYPTION_KEY);
+              const ghHeaders={Authorization:"Bearer "+ghToken,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"Mera-AI"};
+              const repoResponse=await fetch("https://api.github.com/user/repos?visibility=all&affiliation=owner,collaborator,organization&sort=updated&per_page=50",{headers:ghHeaders});
+              const repoData=await repoResponse.json();
+              if (!repoResponse.ok) throw new Error(repoData.message||"GitHub repository listing failed.");
+              const repositories=repoData.map(x=>({full_name:x.full_name,private:x.private,description:x.description,default_branch:x.default_branch,html_url:x.html_url}));
+              let selected=null;
+              const explicitMatch=message.match(/(?:repo(?:sitory)?\s*[:=]?\s*)([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/i);
+              if (explicitMatch) selected=repositories.find(x=>x.full_name.toLowerCase()===explicitMatch[1].toLowerCase())||null;
+              if (!selected && repositories.length===1) selected=repositories[0];
+              let ghContext="CONNECTED GITHUB ACCOUNT: @"+connectionRow.github_login+"\\nREPOSITORIES (most recently updated first):\\n"+repositories.map((x,i)=>(i+1)+". "+x.full_name+" ["+(x.private?"private":"public")+"] branch="+x.default_branch+" "+(x.description||"")+" "+x.html_url).join("\\n");
+              if (selected && /\b(review|inspect|analy[sz]e|check|read|look|see|audit|bug|error|fix|समझो|देखो|जांच|चेक|ठीक|सुधार|कोड)\b/i.test(message)) {
+                const treeResponse=await fetch("https://api.github.com/repos/"+selected.full_name+"/git/trees/"+encodeURIComponent(selected.default_branch)+"?recursive=1",{headers:ghHeaders});
+                const treeData=await treeResponse.json();
+                if (treeResponse.ok) {
+                  const paths=(treeData.tree||[]).filter(x=>x.type==="blob").map(x=>x.path);
+                  const priority=paths.filter(p=>/^(README\\.md|package\\.json|index\\.html|app\\.js|src\\/|worker\\/|server\\.|main\\.|requirements\\.txt|pyproject\\.toml)/i.test(p)).slice(0,12);
+                  ghContext += "\\nSELECTED REPOSITORY: "+selected.full_name+"\\nFILE TREE (partial):\\n"+paths.slice(0,180).join("\\n");
+                  for (const filePath of priority) {
+                    try {
+                      const fr=await fetch("https://api.github.com/repos/"+selected.full_name+"/contents/"+filePath.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(selected.default_branch),{headers:ghHeaders});
+                      const fd=await fr.json();
+                      if (fr.ok && fd.type==="file" && fd.size<=12000 && fd.content) {
+                        const raw=atob(String(fd.content).replace(/\\s/g,""));
+                        const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+                        ghContext += "\\n\\nFILE "+filePath+" (sha "+fd.sha+"):\\n"+new TextDecoder().decode(bytes).slice(0,12000);
+                      }
+                    } catch (fileError) { console.warn("GitHub file context unavailable",filePath,fileError); }
+                  }
+                }
+              }
+              messages[0].content += "\\n\\n"+ghContext+"\\n\\nUse this as the authoritative live repository context. Never invent files or claim changes were committed. If repository selection is ambiguous, ask which repository. You may review and propose code edits, but do not claim to write or push files unless the user explicitly approves and a GitHub write operation actually succeeds."; 
+            }
+          } catch (ghError) {
+            console.error("GitHub chat context error",ghError);
+            messages[0].content += "\\n\\nGitHub access attempt failed: "+String(ghError?.message||ghError)+". State this limitation honestly."; 
+          }
+        }
         let searchSources = [];
         let searchFailed = false;
         let searchError = "";
