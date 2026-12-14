@@ -450,14 +450,22 @@ document.querySelectorAll(".directory-card .plugin-connect").forEach(button => b
 let githubPollTimer = null;
 $("startGithubConnect").addEventListener("click", async () => {
   const button = $("startGithubConnect");
+  // Open a blank tab synchronously during the click so the browser does not block
+  // the later redirect after the authorization API responds.
+  const authTab = window.open("about:blank", "mera-ai-github-authorization");
+  if (authTab) {
+    try { authTab.document.title = "Opening GitHub authorization…"; } catch {}
+  }
   button.disabled = true;
   $("githubConnectStatus").textContent = "GitHub authorization शुरू हो रहा है…";
   try {
     const data = await api("/github/device/start", {method:"POST",body:"{}"});
+    const verifyUrl = data.verification_uri || "https://github.com/login/device";
     $("githubUserCode").textContent = data.user_code;
-    $("githubVerifyLink").href = data.verification_uri || "https://github.com/login/device";
+    $("githubVerifyLink").href = verifyUrl;
     $("githubDeviceArea").classList.remove("hidden");
-    $("githubConnectStatus").textContent = "GitHub पर code approve करें।";
+    if (authTab && !authTab.closed) authTab.location.href = verifyUrl;
+    else $("githubConnectStatus").textContent = "GitHub authorization page popup में block हुआ। नीचे दिए गए Open GitHub button पर क्लिक करें और code डालें।";
     if (githubPollTimer) clearTimeout(githubPollTimer);
     const poll = async () => {
       try {
@@ -481,7 +489,8 @@ $("startGithubConnect").addEventListener("click", async () => {
     };
     githubPollTimer = setTimeout(poll, Math.max(5, Number(data.interval || 5)) * 1000);
   } catch (error) {
-    $("githubConnectStatus").textContent = error.message;
+    if (authTab && !authTab.closed) authTab.close();
+    $("githubConnectStatus").textContent = "GitHub authorization शुरू नहीं हुआ: " + error.message;
   } finally {
     button.disabled = false;
   }
