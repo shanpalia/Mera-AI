@@ -40,7 +40,9 @@ async function verifyFirebaseToken(token, projectId) {
 
 
 function needsInternetSearch(message) {
-  return /\b(internet search|web search|search the web|search internet)\b|वेब पर खोजो|वेब सर्च करो|इंटरनेट पर खोजो|इंटरनेट सर्च करो|ऑनलाइन खोजो/i.test(message);
+  // Recognize natural research requests, not only literal "web search" commands.
+  // Keep ordinary explanations/conversation out of the live-search path.
+  return /\b(internet search|web search|search the web|search internet|look up|find online|search for|browse|research|verify online|check online|latest|current|today'?s news|breaking news|recent updates|live score|current price|today price|exchange rate)\b|वेब पर खोजो|वेब सर्च करो|इंटरनेट पर खोजो|इंटरनेट सर्च करो|ऑनलाइन खोजो|ऑनलाइन ढूंढो|ऑनलाइन ढूँढो|खोजकर बताओ|ढूंढकर बताओ|ढूँढकर बताओ|पता करके बताओ|ताज़ा जानकारी|ताजा जानकारी|नवीनतम जानकारी|आज की खबर|ताज़ा खबर|ताजा खबर|अभी की कीमत|आज का भाव|वर्तमान कीमत|रेट पता करो|कीमत पता करो|जानकारी खोजो|रिसर्च करो|जांचकर बताओ|जाँचकर बताओ/i.test(message);
 }
 
 async function runTavilySearch(env, query, isNews) {
