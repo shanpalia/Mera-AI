@@ -770,9 +770,6 @@ export default {
           if ([purchased, sold, returned, damaged, repaired].every(Number.isSafeInteger) &&
               purchased >= 0 && sold >= 0 && returned >= 0 && damaged >= 0 &&
               repaired >= 0 && sold <= purchased && damaged <= returned && repaired <= damaged) {
-            const physical = purchased - sold + returned;
-            const sellable = purchased - sold + (returned - damaged) + repaired;
-            const stillDamaged = damaged - repaired;
             const goodReturns = returned - damaged;
             const afterSale = purchased - sold;
             const afterReturnSellable = afterSale + goodReturns;
