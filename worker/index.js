@@ -701,7 +701,32 @@ export default {
             ...(imageAttachments.length ? {reasoning_effort:"low"} : {}),
             temperature: 0.5
           };
-          const result = await env.AI.run(selectedModel, modelOptions);
+          let result;
+          if (!imageAttachments.length && env.OPENROUTER_API_KEY) {
+            const openRouterResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
+                "HTTP-Referer": "https://shanpalia.github.io/Mera-AI/",
+                "X-OpenRouter-Title": "Mera AI",
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                model: env.OPENROUTER_MODEL || "openai/gpt-4o-mini",
+                messages,
+                max_tokens: isAdmin ? 1800 : 1200,
+                temperature: 0.5
+              }),
+              signal: AbortSignal.timeout(45000)
+            });
+            const openRouterData = await openRouterResponse.json();
+            if (!openRouterResponse.ok || openRouterData.error || !openRouterData.choices?.[0]?.message?.content) {
+              throw new Error(openRouterData.error?.message || "OpenRouter request failed (" + openRouterResponse.status + ")");
+            }
+            result = openRouterData;
+          } else {
+            result = await env.AI.run(selectedModel, modelOptions);
+          }
           const rawReply = result?.response ?? result;
           const content = typeof rawReply === "string"
             ? rawReply
