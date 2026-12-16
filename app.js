@@ -109,6 +109,10 @@ function formatAssistantMessage(value) {
   const source = String(value ?? "")
     .replace(/<\|[^|>]{1,80}\|>/g, "")
     .replace(/^\s*(?:We need to (?:list|read|fetch|inspect) files?.*|Calling (?:tool|function).*|Action request:.*)$/gim, "")
+    // Normalize common escaped Markdown / HTML artifacts returned by some models.
+    .replace(/&#x20;|&#32;|&nbsp;/gi, " ")
+    .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&amp;/gi, "&")
+    .replace(/\\\\(?=\r?\n)/g, "")
     .replace(/\\n{3,}/g, "\n\n")
     .replace(/\\([|*_ \x60[\]()])/g, "$1")
     .trim();
@@ -263,7 +267,8 @@ function addMessage(role, content, messageId = null, attachments = []) {
       copy.setAttribute("aria-label", "Select text and press Ctrl+C");
     }
   });
-  actions.append(copy);
+  // Keep one obvious copy control: code blocks have their own Copy code button.
+  if (!(role === "assistant" && /\x60{3}/.test(String(content ?? "")))) actions.append(copy);
   if (role === "user") {
     const edit = document.createElement("button");
     edit.type = "button";
