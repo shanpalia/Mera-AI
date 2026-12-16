@@ -106,34 +106,37 @@ function escapeMessageHTML(value) {
   return value.replace(/[&<>"\x27]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\x27":"&#39;"}[ch]));
 }
 function formatAssistantMessage(value) {
-  const codeBlocks = [];
-  // Normalize escaped Markdown punctuation sometimes emitted by upstream models.
-  const normalized = String(value ?? "")
-    .replace(/<\\|[^|>]{1,80}\\|>/g, "")
-    .replace(/^\\s*(?:We need to (?:list|read|fetch|inspect) files?.*|Calling (?:tool|function).*|Action request:.*)$/gim, "")
-    .replace(/\\n{3,}/g, "\\n\\n")
-    .replace(/\\\\([|*_\\x60[\\]()])/g, "$1")
+  const source = String(value ?? "")
+    .replace(/<\|[^|>]{1,80}\|>/g, "")
+    .replace(/^\s*(?:We need to (?:list|read|fetch|inspect) files?.*|Calling (?:tool|function).*|Action request:.*)$/gim, "")
+    .replace(/\\n{3,}/g, "\n\n")
+    .replace(/\\([|*_ \x60[\]()])/g, "$1")
     .trim();
-  let safe = escapeMessageHTML(normalized).replace(/```([a-z0-9_-]*)\n([\s\S]*?)```/gi, (_, language, code) => {
-    codeBlocks.push("<pre><code>" + code.trimEnd() + "</code></pre>");
-    return "\n@@MERACODE" + (codeBlocks.length - 1) + "@@\n";
-  });
-  safe = safe.split(/\n{2,}/).map(part => {
-    const block = part.trim();
-    if (!block) return "";
-    if (/^@@MERACODE\d+@@$/.test(block)) return block;
-    const rows = block.split("\n").map(line => line.trim()).filter(Boolean);
-    if (rows.length >= 2 && rows.every(line => /^\|.*\|$/.test(line)) && /^\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?$/.test(rows[1])) {
-      const cells = line => line.replace(/^\|/,"").replace(/\|$/,"").split("|").map(cell => cell.trim());
-      const headers = cells(rows[0]);
-      const bodyRows = rows.slice(2).map(cells);
-      return "<div class=\"table-scroll\"><table class=\"assistant-table\"><thead><tr>" + headers.map(cell => "<th>" + cell + "</th>").join("") + "</tr></thead><tbody>" + bodyRows.map(row => "<tr>" + headers.map((_,i) => "<td>" + (row[i] || "") + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
-    }
-    if (/^(?:[-*] ).+(?:\n[-*] .+)*$/.test(block)) return "<ul>" + block.split("\n").map(line => "<li>" + line.replace(/^[-*] /,"") + "</li>").join("") + "</ul>";
-    if (/^\d+\. .+(?:\n\d+\. .+)*$/.test(block)) return "<ol>" + block.split("\n").map(line => "<li>" + line.replace(/^\d+\. /,"") + "</li>").join("") + "</ol>";
-    return "<p>" + block.replace(/\n/g,"<br>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>") + "</p>";
-  }).join("");
-  return safe.replace(/@@MERACODE(\d+)@@/g, (_, index) => codeBlocks[Number(index)]);
+  const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const inline = text => {
+    let out=escapeHTML(text);
+    out=out.replace(/\x60([^\x60\n]+)\x60/g,"<code>$1</code>");
+    out=out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g,(_,label,url)=>'<a href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
+    out=out.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/~~(.+?)~~/g,"<del>$1</del>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>").replace(/(^|[^_])_([^_\n]+)_/g,"$1<em>$2</em>");
+    return out;
+  };
+  const lines=source.split("\n"), blocks=[]; let i=0;
+  while(i<lines.length){
+    const line=lines[i]; if(!line.trim()){i++;continue;}
+    const fence=line.match(/^\s*\x60{3}([a-zA-Z0-9_+.#-]*)\s*$/);
+    if(fence){const language=fence[1]||"code",code=[];i++;while(i<lines.length&&!/^\s*\x60{3}\s*$/.test(lines[i]))code.push(lines[i++]);if(i<lines.length)i++;blocks.push('<div class="assistant-code-block"><div class="assistant-code-head"><span>'+escapeHTML(language)+'</span><span>Code</span></div><pre><code>'+escapeHTML(code.join("\n"))+'</code></pre></div>');continue;}
+    if(/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)){blocks.push("<hr>");i++;continue;}
+    const heading=line.match(/^(#{1,6})\s+(.+)$/);
+    if(heading){const n=heading[1].length;blocks.push("<h"+n+">"+inline(heading[2].replace(/\s+#+\s*$/,""))+"</h"+n+">");i++;continue;}
+    if(/^\s*>/.test(line)){const quote=[];while(i<lines.length&&/^\s*>/.test(lines[i]))quote.push(lines[i++].replace(/^\s*>\s?/,""));blocks.push("<blockquote>"+quote.map(x=>"<p>"+inline(x)+"</p>").join("")+"</blockquote>");continue;}
+    const isTable=i+1<lines.length&&/^\s*\|?.+\|.+\|?\s*$/.test(line)&&/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i+1]);
+    if(isTable){const cells=row=>row.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(x=>x.trim());const headers=cells(line);i+=2;let table='<div class="table-scroll"><table class="assistant-table"><thead><tr>'+headers.map(x=>"<th>"+inline(x)+"</th>").join("")+"</tr></thead><tbody>";while(i<lines.length&&/^\s*\|.*\|\s*$/.test(lines[i])){const vals=cells(lines[i++]);table+="<tr>"+headers.map((_,n)=>"<td>"+inline(vals[n]||"")+"</td>").join("")+"</tr>";}blocks.push(table+"</tbody></table></div>");continue;}
+    if(/^\s*[-*+]\s+/.test(line)){const items=[];while(i<lines.length&&/^\s*[-*+]\s+/.test(lines[i]))items.push("<li>"+inline(lines[i++].replace(/^\s*[-*+]\s+/,""))+"</li>");blocks.push("<ul>"+items.join("")+"</ul>");continue;}
+    if(/^\s*\d+[.)]\s+/.test(line)){const items=[];while(i<lines.length&&/^\s*\d+[.)]\s+/.test(lines[i]))items.push("<li>"+inline(lines[i++].replace(/^\s*\d+[.)]\s+/,""))+"</li>");blocks.push("<ol>"+items.join("")+"</ol>");continue;}
+    const paragraph=[line];i++;while(i<lines.length&&lines[i].trim()&&!/^\s*(?:\x60{3}|#{1,6}\s|>|[-*+]\s|\d+[.)]\s)/.test(lines[i])&&!/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(lines[i]))paragraph.push(lines[i++]);
+    blocks.push("<p>"+paragraph.map(inline).join("<br>")+"</p>");
+  }
+  return '<div class="assistant-markdown">'+blocks.join("")+"</div>";
 }
 function openImageViewer(src, alt = "Image preview") {
   let viewer = document.getElementById("imageViewerModal");
