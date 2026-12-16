@@ -773,13 +773,19 @@ export default {
             const physical = purchased - sold + returned;
             const sellable = purchased - sold + (returned - damaged) + repaired;
             const stillDamaged = damaged - repaired;
+            const goodReturns = returned - damaged;
+            const afterSale = purchased - sold;
+            const afterReturnSellable = afterSale + goodReturns;
+            const physical = purchased - sold + returned;
+            const sellable = afterReturnSellable + repaired;
+            const stillDamaged = damaged - repaired;
             reply = [
               "चलिए, सही स्टॉक हिसाब देखते हैं:",
               "",
-              "1. **20 मोबाइल खरीदे:** कुल स्टॉक 20, उपलब्ध 20।",
-              "2. **5 मोबाइल बेचे:** 20 - 5 = 15 उपलब्ध।",
-              "3. **2 मोबाइल वापस आए:** इनमें 1 सही और 1 खराब है। कुल भौतिक स्टॉक 17; उपलब्ध 16; खराब 1।",
-              "4. **खराब मोबाइल की मरम्मत हुई:** खराब स्टॉक 1 - 1 = 0; उपलब्ध स्टॉक 16 + 1 = 17।",
+              "1. **" + purchased + " मोबाइल खरीदे:** कुल स्टॉक " + purchased + ", उपलब्ध " + purchased + "।",
+              "2. **" + sold + " मोबाइल बेचे:** " + purchased + " - " + sold + " = " + afterSale + " उपलब्ध।",
+              "3. **" + returned + " मोबाइल वापस आए:** इनमें " + goodReturns + " सही और " + damaged + " खराब हैं। कुल भौतिक स्टॉक " + physical + "; उपलब्ध " + afterReturnSellable + "; खराब " + damaged + "।",
+              "4. **" + repaired + " खराब मोबाइल की मरम्मत हुई:** खराब स्टॉक " + damaged + " - " + repaired + " = " + stillDamaged + "; उपलब्ध " + afterReturnSellable + " + " + repaired + " = " + sellable + "।",
               "",
               "**अंतिम स्थिति:** कुल भौतिक स्टॉक " + physical + ", खराब स्टॉक " + stillDamaged + ", और बेचने योग्य उपलब्ध स्टॉक **" + sellable + " मोबाइल**।",
               "",
