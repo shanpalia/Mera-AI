@@ -729,3 +729,54 @@ html,body{height:100%;background:#fff;color:#252525}
 .directory-card.is-connected{border-color:#b9e5d1;background:#fbfffd}
 .directory-card .plugin-connect.plugin-connected{background:#e6f6ed;color:#167447;border:1px solid #b9e5d1}
 .directory-card .plugin-connect.plugin-connected:hover{background:#d9f0e4}
+
+/* Global readable chat typography: larger, clearer, medium-weight text in every conversation. */
+#messages .bubble,
+#messages .message-body,
+#messages .bubble p,
+#messages .bubble li,
+#messages .bubble blockquote {
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.8;
+  letter-spacing: 0;
+}
+#messages .bubble p { margin: 0 0 12px; }
+#messages .bubble p:last-child { margin-bottom: 0; }
+#messages .bubble h1,
+#messages .bubble h2,
+#messages .bubble h3,
+#messages .bubble h4 {
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -.2px;
+  margin: 18px 0 9px;
+}
+#messages .bubble strong,
+#messages .bubble b {
+  font-weight: 700;
+}
+#messages .bubble ul,
+#messages .bubble ol {
+  padding-left: 26px;
+  margin: 10px 0 14px;
+}
+#messages .bubble li { padding: 3px 0; }
+#messages .bubble pre,
+#messages .bubble pre code {
+  font-size: 14px;
+  line-height: 1.65;
+  font-weight: 450;
+}
+@media(max-width:700px) {
+  #messages .bubble,
+  #messages .message-body,
+  #messages .bubble p,
+  #messages .bubble li,
+  #messages .bubble blockquote {
+    font-size: 15.5px;
+    line-height: 1.78;
+  }
+  #messages .bubble pre,
+  #messages .bubble pre code { font-size: 13.5px; }
+}
