@@ -755,9 +755,9 @@ export default {
         }
         // Deterministic stock ledger for clearly stated Hindi/English purchase-sale-return-repair sequences.
         // A repair changes the unit's status; it never creates another physical unit.
-        const stockPurchase = message.match(/(\\d+)\\s*(?:मोबाइल|mobile|phones?)\\s*(?:खरीदे|खरीद(?:े)?|bought|purchased)/i);
-        const stockSale = message.match(/(\\d+)\\s*(?:मोबाइल|mobile|phones?)\\s*(?:बेचे|बेचा|sold)/i);
-        const stockReturn = message.match(/(\\d+)\\s*(?:मोबाइल|mobile|phones?)\\s*(?:वापस\\s*आए|लौट(?:े|ा)|returned)/i);
+        const stockPurchase = message.match(/(\\d+)\\s*(?:मोबाइल\\s*)?(?:खरीदे|खरीद(?:े)?|bought|purchased)/i);
+        const stockSale = message.match(/(\\d+)\\s*(?:मोबाइल\\s*)?(?:बेचे|बेचा|sold)/i);
+        const stockReturn = message.match(/(\\d+)\\s*(?:मोबाइल\\s*)?(?:वापस\\s*आए|लौट(?:े|ा)|returned)/i);
         const stockDamaged = message.match(/(\\d+)\\s*(?:मोबाइल\\s*)?(?:खराब|damaged)/i);
         const hasRepair = /मरम्मत|ठीक\\s*की(?:\\s*गई|\\s*गया)?|repair(?:ed)?/i.test(message);
         if (stockPurchase && stockSale && stockReturn && stockDamaged && hasRepair) {
