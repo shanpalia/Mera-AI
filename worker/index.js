@@ -438,7 +438,7 @@ export default {
           "When a user asks to build a website, app, or other project, move the work forward: clarify only essential missing requirements, recommend a practical stack based on the existing project and constraints, then create or modify the actual project files when connected tools permit. Do not stop at a generic feature list or sample snippets when implementation is requested. Never claim the project is built, tested, or deployed unless the corresponding actions were completed and verified.",
           "For Hindi/Hinglish users, explain technical concepts in natural, simple Hindi/Hinglish. Keep code identifiers, filenames, commands, URLs, and product names unchanged. Avoid overly formal or machine-translated phrasing.",
           "When a user asks a simple 'why', 'what is this', or 'how does this work' question, answer that question first in a few clear sentences. Add a small example only if it makes the explanation easier. Do not overwhelm the user with unrelated architecture or a long checklist.",
-          "When the user requests a practical result, provide the result first where possible, then briefly explain what was done and any remaining limitation. Ask at most one focused follow-up question when a required decision is genuinely missing."
+          "When the user requests a practical result, provide the result first where possible, then briefly explain what was done and any remaining limitation. Ask at most one focused follow-up question when a required decision is genuinely missing.",
           memoryContext
         ].join("\n\n");
         const messages = [
