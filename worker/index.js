@@ -93,6 +93,7 @@ async function runTavilySearch(env, query, isNews) {
   return { answer: data.answer || "", results, sources: [...new Set(results.map(item => item.url))] };
 }
 
+
 function decodeXml(value) {
   return String(value || "")
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
@@ -102,12 +103,12 @@ function decodeXml(value) {
 
 function xmlTag(block, tag) {
   const match = block.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"));
-  return match ? decodeXml(match[1]).replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim() : "";
+  return match ? decodeXml(match[1]).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "";
 }
 
 async function runFreeNewsSearch(query) {
   const today = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  const cleanQuery = String(query || "").replace(/\\b(news|headlines?|breaking|latest|today|india)\\b/gi, " ").replace(/समाचार|खबरें|ताज़ा|ताजा|आज की|आज|भारत/gi, " ").replace(/\\s+/g, " ").trim();
+  const cleanQuery = String(query || "").replace(/\b(news|headlines?|breaking|latest|today|india)\b/gi, " ").replace(/समाचार|खबरें|ताज़ा|ताजा|आज की|आज|भारत/gi, " ").replace(/\s+/g, " ").trim();
   const searches = [
     {q:(cleanQuery ? cleanQuery + " " : "") + "India news",hl:"en-IN",gl:"IN",ceid:"IN:en"},
     {q:(cleanQuery ? cleanQuery + " " : "") + "भारत समाचार",hl:"hi",gl:"IN",ceid:"IN:hi"}
@@ -123,7 +124,7 @@ async function runFreeNewsSearch(query) {
   }));
   const byUrl = new Map();
   for (const xml of feeds) {
-    const items = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+    const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
     for (const block of items) {
       const title = xmlTag(block,"title");
       const rawLink = xmlTag(block,"link");
@@ -134,7 +135,7 @@ async function runFreeNewsSearch(query) {
       const localDate = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
       if (localDate !== today) continue;
       const url = rawLink.trim();
-      if (!/^https?:\\/\\//i.test(url)) continue;
+      if (!/^https?:\/\//i.test(url)) continue;
       const description = xmlTag(block,"description").slice(0,700);
       byUrl.set(url,{title,url,published_date:date.toISOString(),source:source || "Google News RSS",content:description});
     }
@@ -142,7 +143,6 @@ async function runFreeNewsSearch(query) {
   const results = [...byUrl.values()].slice(0,8);
   return {answer:"",results,sources:results.map(item=>item.url),provider:"Google News RSS (free)"};
 }
-
 
 async function githubTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS github_connections (user_id TEXT PRIMARY KEY, encrypted_token TEXT NOT NULL, github_login TEXT NOT NULL, scopes TEXT, connected_at TEXT NOT NULL)").run();
