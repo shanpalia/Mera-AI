@@ -138,6 +138,33 @@ function formatAssistantMessage(value) {
   }
   return '<div class="assistant-markdown">'+blocks.join("")+"</div>";
 }
+function attachCodeCopyButtons(root) {
+  root.querySelectorAll(".assistant-code-block").forEach(block => {
+    if (block.querySelector(".copy-code-button")) return;
+    const code = block.querySelector("pre code");
+    if (!code) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy-code-button";
+    button.textContent = "Copy code";
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent || "");
+        button.textContent = "Copied";
+        button.classList.add("is-copied");
+        setTimeout(() => { button.textContent = "Copy code"; button.classList.remove("is-copied"); }, 1600);
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        button.textContent = "Press Ctrl+C";
+      }
+    });
+    block.querySelector(".assistant-code-head")?.append(button);
+  });
+}
 function openImageViewer(src, alt = "Image preview") {
   let viewer = document.getElementById("imageViewerModal");
   if (!viewer) {
@@ -190,7 +217,7 @@ function addMessage(role, content, messageId = null, attachments = []) {
   messageBody.className = "message-body";
   const bubble = document.createElement("div");
   bubble.className = "bubble";
-  if (role === "assistant") bubble.innerHTML = formatAssistantMessage(String(content ?? ""));
+  if (role === "assistant") { bubble.innerHTML = formatAssistantMessage(String(content ?? "")); attachCodeCopyButtons(bubble); }
   else bubble.textContent = String(content ?? ""); // Render user text as text, never as HTML; preserve pasted prompts verbatim.
   if (role === "user" && attachments.length) {
     attachments.filter(file => file.type && file.type.startsWith("image/") && file.preview).forEach(file => {
@@ -263,7 +290,7 @@ function addMessage(role, content, messageId = null, attachments = []) {
       regenerate.textContent = "Generating…";
       try {
         const result = await api("/chat", {method:"POST",body:JSON.stringify({conversation_id:currentConversation,regenerate:true})});
-        bubble.innerHTML = formatAssistantMessage(result.reply);
+        bubble.innerHTML = formatAssistantMessage(result.reply); attachCodeCopyButtons(bubble);
       } catch (error) { alert("Regenerate failed: " + error.message); }
       finally { regenerate.disabled = false; regenerate.textContent = "Regenerate"; }
     });
