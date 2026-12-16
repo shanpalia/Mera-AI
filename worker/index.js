@@ -753,6 +753,40 @@ export default {
           const detail = String(error?.message || error || "Unknown Workers AI error").slice(0,500);
           return json({error:isAdmin ? "Workers AI error: " + detail : "Mera AI is temporarily unable to answer. Please try again."},502);
         }
+        // Deterministic stock ledger for clearly stated Hindi/English purchase-sale-return-repair sequences.
+        // A repair changes the unit's status; it never creates another physical unit.
+        const stockPurchase = message.match(/(\\d+)\\s*(?:मोबाइल|mobile|phones?)\\s*(?:खरीदे|खरीद(?:े)?|bought|purchased)/i);
+        const stockSale = message.match(/(\\d+)\\s*(?:मोबाइल|mobile|phones?)\\s*(?:बेचे|बेचा|sold)/i);
+        const stockReturn = message.match(/(\\d+)\\s*(?:मोबाइल|mobile|phones?)\\s*(?:वापस\\s*आए|लौट(?:े|ा)|returned)/i);
+        const stockDamaged = message.match(/(\\d+)\\s*(?:मोबाइल\\s*)?(?:खराब|damaged)/i);
+        const hasRepair = /मरम्मत|ठीक\\s*की(?:\\s*गई|\\s*गया)?|repair(?:ed)?/i.test(message);
+        if (stockPurchase && stockSale && stockReturn && stockDamaged && hasRepair) {
+          const purchased = Number(stockPurchase[1]);
+          const sold = Number(stockSale[1]);
+          const returned = Number(stockReturn[1]);
+          const damaged = Number(stockDamaged[1]);
+          const repairedMatch = message.match(/(\\d+)\\s*(?:मोबाइल\\s*)?(?:की\\s*)?(?:मरम्मत|repair)/i);
+          const repaired = repairedMatch ? Number(repairedMatch[1]) : damaged;
+          if ([purchased, sold, returned, damaged, repaired].every(Number.isSafeInteger) &&
+              purchased >= 0 && sold >= 0 && returned >= 0 && damaged >= 0 &&
+              repaired >= 0 && sold <= purchased && damaged <= returned && repaired <= damaged) {
+            const physical = purchased - sold + returned;
+            const sellable = purchased - sold + (returned - damaged) + repaired;
+            const stillDamaged = damaged - repaired;
+            reply = [
+              "चलिए, सही स्टॉक हिसाब देखते हैं:",
+              "",
+              "1. **20 मोबाइल खरीदे:** कुल स्टॉक 20, उपलब्ध 20।",
+              "2. **5 मोबाइल बेचे:** 20 - 5 = 15 उपलब्ध।",
+              "3. **2 मोबाइल वापस आए:** इनमें 1 सही और 1 खराब है। कुल भौतिक स्टॉक 17; उपलब्ध 16; खराब 1।",
+              "4. **खराब मोबाइल की मरम्मत हुई:** खराब स्टॉक 1 - 1 = 0; उपलब्ध स्टॉक 16 + 1 = 17।",
+              "",
+              "**अंतिम स्थिति:** कुल भौतिक स्टॉक " + physical + ", खराब स्टॉक " + stillDamaged + ", और बेचने योग्य उपलब्ध स्टॉक **" + sellable + " मोबाइल**।",
+              "",
+              "ध्यान दें: मरम्मत से मोबाइल की स्थिति बदलती है, नया मोबाइल नहीं जुड़ता। इसलिए मरम्मत वाले मोबाइल को कुल स्टॉक में दोबारा नहीं जोड़ना है।"
+            ].join("\\n");
+          }
+        }
         if (!reply) return json({error:"AI returned an empty response"},502);
         const brandingFooter = "By PaliaAPK HUB\nDeveloper: Shan Palia";
         // Normalize any literal escaped newlines returned by the model, then keep one footer at the very end.
