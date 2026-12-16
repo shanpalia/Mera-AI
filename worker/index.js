@@ -746,6 +746,8 @@ export default {
         const brandingFooter = "By PaliaAPK HUB\nDeveloper: Shan Palia";
         // Normalize any literal escaped newlines returned by the model, then keep one footer at the very end.
         reply = reply.replace(/\\\\n/g, "\n").trim();
+        // Preserve the developer's exact preferred Latin-script spelling in every AI reply.
+        reply = reply.replace(/शान\s+पालिया|Shan\s+Paliya/gi, "Shan Palia");
         reply = reply.replace(/\n?\s*Sources?:[\s\S]*$/i, "").trim();
         reply = reply.replace(/\n?\s*By PaliaAPK HUB\s*\n\s*Developer:\s*Shan Palia\s*$/i, "").trim();
         if (searchSources.length) {
