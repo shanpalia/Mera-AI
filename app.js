@@ -143,6 +143,8 @@ function formatAssistantMessage(value) {
   return '<div class="assistant-markdown">'+blocks.join("")+"</div>";
 }
 function attachCodeCopyButtons(root) {
+  const copyIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V5.8A1.8 1.8 0 0 0 14.2 4H5.8A1.8 1.8 0 0 0 4 5.8v8.4A1.8 1.8 0 0 0 5.8 16H8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  const copiedIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   root.querySelectorAll(".assistant-code-block").forEach(block => {
     if (block.querySelector(".copy-code-button")) return;
     const code = block.querySelector("pre code");
@@ -150,20 +152,30 @@ function attachCodeCopyButtons(root) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "copy-code-button";
-    button.textContent = "Copy code";
+    button.innerHTML = copyIcon;
+    button.title = "Copy code";
+    button.setAttribute("aria-label", "Copy code");
     button.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(code.textContent || "");
-        button.textContent = "Copied";
+        button.innerHTML = copiedIcon;
         button.classList.add("is-copied");
-        setTimeout(() => { button.textContent = "Copy code"; button.classList.remove("is-copied"); }, 1600);
+        button.title = "Copied";
+        button.setAttribute("aria-label", "Copied");
+        setTimeout(() => {
+          button.innerHTML = copyIcon;
+          button.classList.remove("is-copied");
+          button.title = "Copy code";
+          button.setAttribute("aria-label", "Copy code");
+        }, 1600);
       } catch {
         const range = document.createRange();
         range.selectNodeContents(code);
         const selection = window.getSelection();
         selection.removeAllRanges();
         selection.addRange(range);
-        button.textContent = "Press Ctrl+C";
+        button.title = "Press Ctrl+C";
+        button.setAttribute("aria-label", "Select code and press Ctrl+C");
       }
     });
     block.querySelector(".assistant-code-head")?.append(button);
