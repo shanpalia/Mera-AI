@@ -780,3 +780,29 @@ html,body{height:100%;background:#fff;color:#252525}
   #messages .bubble pre,
   #messages .bubble pre code { font-size: 13.5px; }
 }
+
+
+/* Larger, clearer typing and readable chat text */
+#prompt,
+.composer textarea {
+  font-size: 18px !important;
+  font-weight: 650 !important;
+  line-height: 1.55 !important;
+  color: #202820;
+}
+#prompt::placeholder { font-weight: 500; font-size: 16px; }
+#messages .bubble,
+#messages .bubble p,
+#messages .bubble li {
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.8;
+}
+#messages .bubble strong,
+#messages .bubble b { font-weight: 800; }
+@media(max-width:700px) {
+  #prompt { font-size: 17px !important; }
+  #messages .bubble,
+  #messages .bubble p,
+  #messages .bubble li { font-size: 16px; }
+}
