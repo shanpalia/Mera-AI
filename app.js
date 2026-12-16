@@ -108,7 +108,12 @@ function escapeMessageHTML(value) {
 function formatAssistantMessage(value) {
   const codeBlocks = [];
   // Normalize escaped Markdown punctuation sometimes emitted by upstream models.
-  const normalized = String(value ?? "").replace(/\\\\([|*_`[\]()])/g, "$1");
+  const normalized = String(value ?? "")
+    .replace(/<\\|[^|>]{1,80}\\|>/g, "")
+    .replace(/^\\s*(?:We need to (?:list|read|fetch|inspect) files?.*|Calling (?:tool|function).*|Action request:.*)$/gim, "")
+    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/\\\\([|*_\\x60[\\]()])/g, "$1")
+    .trim();
   let safe = escapeMessageHTML(normalized).replace(/```([a-z0-9_-]*)\n([\s\S]*?)```/gi, (_, language, code) => {
     codeBlocks.push("<pre><code>" + code.trimEnd() + "</code></pre>");
     return "\n@@MERACODE" + (codeBlocks.length - 1) + "@@\n";
