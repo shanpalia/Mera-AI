@@ -93,6 +93,57 @@ async function runTavilySearch(env, query, isNews) {
   return { answer: data.answer || "", results, sources: [...new Set(results.map(item => item.url))] };
 }
 
+function decodeXml(value) {
+  return String(value || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
+}
+
+function xmlTag(block, tag) {
+  const match = block.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"));
+  return match ? decodeXml(match[1]).replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").trim() : "";
+}
+
+async function runFreeNewsSearch(query) {
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const cleanQuery = String(query || "").replace(/\\b(news|headlines?|breaking|latest|today|india)\\b/gi, " ").replace(/समाचार|खबरें|ताज़ा|ताजा|आज की|आज|भारत/gi, " ").replace(/\\s+/g, " ").trim();
+  const searches = [
+    {q:(cleanQuery ? cleanQuery + " " : "") + "India news",hl:"en-IN",gl:"IN",ceid:"IN:en"},
+    {q:(cleanQuery ? cleanQuery + " " : "") + "भारत समाचार",hl:"hi",gl:"IN",ceid:"IN:hi"}
+  ];
+  const feeds = await Promise.all(searches.map(async item => {
+    const params = new URLSearchParams({q:item.q,hl:item.hl,gl:item.gl,ceid:item.ceid});
+    const response = await fetch("https://news.google.com/rss/search?" + params.toString(), {
+      headers:{"Accept":"application/rss+xml, application/xml, text/xml"},
+      signal:AbortSignal.timeout(9000)
+    });
+    if (!response.ok) throw new Error("Free News RSS returned " + response.status);
+    return await response.text();
+  }));
+  const byUrl = new Map();
+  for (const xml of feeds) {
+    const items = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+    for (const block of items) {
+      const title = xmlTag(block,"title");
+      const rawLink = xmlTag(block,"link");
+      const published = xmlTag(block,"pubDate");
+      const source = xmlTag(block,"source");
+      const date = published ? new Date(published) : null;
+      if (!title || !rawLink || !date || Number.isNaN(date.getTime())) continue;
+      const localDate = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+      if (localDate !== today) continue;
+      const url = rawLink.trim();
+      if (!/^https?:\\/\\//i.test(url)) continue;
+      const description = xmlTag(block,"description").slice(0,700);
+      byUrl.set(url,{title,url,published_date:date.toISOString(),source:source || "Google News RSS",content:description});
+    }
+  }
+  const results = [...byUrl.values()].slice(0,8);
+  return {answer:"",results,sources:results.map(item=>item.url),provider:"Google News RSS (free)"};
+}
+
+
 async function githubTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS github_connections (user_id TEXT PRIMARY KEY, encrypted_token TEXT NOT NULL, github_login TEXT NOT NULL, scopes TEXT, connected_at TEXT NOT NULL)").run();
 }
@@ -513,18 +564,28 @@ export default {
         const isNewsQuery = /\\b(news|headlines?|breaking|latest india|india news|समाचार|खबरें|ताज़ा खबरें|मुख्य खबरें)\\b|समाचार|खबरें|ताज़ा खबरें|मुख्य खबरें/i.test(message);
         if (needsInternetSearch(message)) {
           try {
-            const search = await runTavilySearch(env, message, isNewsQuery);
-            searchSources = search.sources;
+            let search;
+            if (isNewsQuery) {
+              // News RSS is attempted first and does not consume Tavily API credits.
+              try { search = await runFreeNewsSearch(message); }
+              catch (rssError) { console.warn("Free News RSS unavailable",rssError); }
+              // Spend at most one Tavily basic-search credit only if the free RSS route has no usable same-day articles.
+              if (!search?.results?.length) search = await runTavilySearch(env,message,true);
+            } else {
+              search = await runTavilySearch(env,message,false);
+            }
+            searchSources = search.sources || [];
             const searchContext = [
-              "LIVE WEB SEARCH RESULTS from Tavily. You have performed a live search; do not claim that you cannot access real-time web search.",
-              search.answer ? "Tavily summary: " + search.answer : "",
-              ...search.results.map((item, index) => (index + 1) + ". " + item.title +
+              "LIVE WEB SEARCH RESULTS from " + (search.provider || "Tavily") + ". You have performed a live search; do not claim that you cannot access real-time web search.",
+              search.answer ? "Search summary: " + search.answer : "",
+              ...search.results.map((item,index) => (index+1) + ". " + item.title +
+                (item.source ? " (Source: " + item.source + ")" : "") +
                 (item.published_date ? " (Published: " + item.published_date + ")" : "") +
-                "\nURL: " + item.url + "\n" + item.content)
-            ].filter(Boolean).join("\n\n");
-            messages[0].content += "\n\nFor this question, use the live search results below. For today's news, report only results whose published date exactly matches today's date. If the result list is empty, explicitly say Tavily found no verified articles for today's date. Do not substitute YouTube videos, social posts, homepages, archives, category pages, or older articles. Never invent headlines, dates, or URLs. Cite only exact article URLs listed in these results.\n\n" + searchContext;
+                "\\nURL: " + item.url + "\\n" + (item.content || ""))
+            ].filter(Boolean).join("\\n\\n");
+            messages[0].content += "\\n\\nFor this question, use the live search results below. For today's news, report only results whose published date matches today's date in India (Asia/Kolkata). If the result list is empty, say no same-day articles were found; do not claim there is no news. Never invent headlines, dates, sources, or URLs. Cite only exact article URLs listed in these results.\\n\\n" + searchContext;
           } catch (error) {
-            console.error("Tavily search error", error);
+            console.error("Web search error",error);
             searchFailed = true;
             searchError = String(error?.message || error);
           }
@@ -541,7 +602,7 @@ export default {
           if (searchFailed) {
             safeReply = "अभी Tavily से लाइव सर्च पूरी नहीं हो सकी। इसलिए मैं आज की खबरें बनाकर नहीं दूँगा। तकनीकी कारण: " + searchError;
           } else if (!searchSources.length) {
-            safeReply = "Tavily को आज की तारीख के लिए कोई सत्यापित समाचार लेख नहीं मिला। इसलिए मैं अप्रमाणित खबरें नहीं दिखाऊँगा।";
+            safeReply = "मुफ्त News Search और Tavily दोनों में आज की तारीख के सत्यापित लेख नहीं मिले। इसलिए मैं अप्रमाणित खबरें नहीं दिखाऊँगा।";
           } else {
             const todayLabel = new Intl.DateTimeFormat("hi-IN", {timeZone:"Asia/Kolkata",day:"numeric",month:"long",year:"numeric"}).format(new Date());
             safeReply = "भारत की आज की सत्यापित खबरें (" + todayLabel + ")\\n\\n" +
