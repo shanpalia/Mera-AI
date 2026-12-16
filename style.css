@@ -828,3 +828,14 @@ html,body{height:100%;background:#fff;color:#252525}
 .assistant-table th,.assistant-table td{padding:10px 12px;border-bottom:1px solid #e7eee9;vertical-align:top}
 .assistant-table tr:last-child td{border-bottom:0}.assistant-table tbody tr:nth-child(even){background:#fafcfb}
 @media(max-width:700px){.assistant-markdown{font-size:14px}.msg.assistant .bubble{max-width:94%}.assistant-table{font-size:12px}.assistant-table th,.assistant-table td{padding:8px 9px}}
+
+
+/* ChatGPT-style copy control in the top-right corner of assistant answers */
+.msg.assistant .bubble{position:relative;padding-top:38px!important}
+.msg.assistant .copy-message-top{position:absolute;top:5px;right:5px;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid #e4ebe6;background:#fff;color:#718078;border-radius:8px;padding:6px;opacity:.9;cursor:pointer}
+.msg.assistant .copy-message-top:hover{background:#edf6f0;color:#176e4f}
+.msg.assistant .copy-message-top.is-copied{color:#16845b;background:#edf8f1}
+.msg.assistant .copy-message-top svg{width:17px;height:17px}
+.assistant-code-head{align-items:center;gap:10px}
+.assistant-code-head .copy-code-button{margin-left:auto;border:1px solid #d5e5da;background:#fff;color:#176e4f;border-radius:7px;padding:5px 9px;font-size:11px;font-weight:650;cursor:pointer}
+.assistant-code-head .copy-code-button:hover{background:#e8f5ed}
