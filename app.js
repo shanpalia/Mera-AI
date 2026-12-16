@@ -400,6 +400,9 @@ async function openConversation(id) {
     for (const m of data.messages) { const row = addMessage(m.role, m.content, m.id); if (m.image_id) await attachStoredImage(row,m.image_id,m.role); }
   }
   await loadConversations();
+  // Reopen archived chats at the newest message, not at the conversation start.
+  const latestMessage = $("messages").lastElementChild;
+  if (latestMessage) scrollChatTo(latestMessage);
 }
 function closeMobileSidebar() {
   $("appView").classList.remove("sidebar-open");
