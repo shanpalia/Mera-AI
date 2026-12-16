@@ -221,7 +221,7 @@ function addMessage(role, content, messageId = null, attachments = []) {
   messageBody.className = "message-body";
   const bubble = document.createElement("div");
   bubble.className = "bubble";
-  if (role === "assistant") { bubble.innerHTML = formatAssistantMessage(String(content ?? "")); attachCodeCopyButtons(bubble); bubble.append(copy); copy.classList.add("copy-message-top"); }
+  if (role === "assistant") { bubble.innerHTML = formatAssistantMessage(String(content ?? "")); attachCodeCopyButtons(bubble); }
   else bubble.textContent = String(content ?? ""); // Render user text as text, never as HTML; preserve pasted prompts verbatim.
   if (role === "user" && attachments.length) {
     attachments.filter(file => file.type && file.type.startsWith("image/") && file.preview).forEach(file => {
@@ -267,7 +267,8 @@ function addMessage(role, content, messageId = null, attachments = []) {
       copy.setAttribute("aria-label", "Select text and press Ctrl+C");
     }
   });
-  if (role === "user") actions.append(copy);
+  if (role === "assistant") { bubble.append(copy); copy.classList.add("copy-message-top"); }
+  else actions.append(copy);
   if (role === "user") {
     const edit = document.createElement("button");
     edit.type = "button";
